@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { useGameStore } from '../../stores/gameStore'
+import { WEATHER_ICON, weatherAt } from '../../features/weather/weather'
 import { bondLevel } from '../../features/cat/catLogic'
 import { t } from '../../i18n'
 
@@ -46,11 +48,32 @@ export function StatusPanel() {
         ))}
       </ul>
 
-      <p className="mt-2.5 flex items-center justify-between rounded-full bg-butter/70 px-3 py-1 text-sm font-extrabold" title={t.coins}>
-        <span>🌼 {t.coins}</span>
-        <span>{coins}</span>
-      </p>
+      <div className="mt-2.5 flex gap-1.5">
+        <p className="flex flex-1 items-center justify-between rounded-full bg-butter/70 px-3 py-1 text-sm font-extrabold" title={t.coins}>
+          <span>🌼</span>
+          <span>{coins}</span>
+        </p>
+        <WeatherBadge />
+      </div>
     </section>
+  )
+}
+
+/** Thời tiết hiện tại, tự cập nhật. */
+function WeatherBadge() {
+  const [weather, setWeather] = useState(() => weatherAt(Date.now()))
+  useEffect(() => {
+    const id = setInterval(() => setWeather(weatherAt(Date.now())), 10_000)
+    return () => clearInterval(id)
+  }, [])
+  return (
+    <p
+      className="flex items-center gap-1 rounded-full bg-sky-100 px-3 py-1 text-sm font-extrabold"
+      title={weather === 'rain' ? t.weather.rainHint : t.weather[weather]}
+    >
+      <span aria-hidden>{WEATHER_ICON[weather]}</span>
+      <span className="text-xs">{t.weather[weather]}</span>
+    </p>
   )
 }
 

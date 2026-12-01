@@ -1,5 +1,5 @@
 import type { SaveData } from '../../types/game'
-import { getItem, isCrop, isUnique } from '../catalog/items'
+import { getItem, isUnique, sellPrice } from '../catalog/items'
 import { addInventory, fail, type Result } from '../result'
 
 /** Mỗi lần lên một cấp thân thiết, mèo "tặng" bạn chừng này xu nhân với cấp mới. */
@@ -23,11 +23,11 @@ export function buy(save: SaveData, id: string, qty = 1): Result {
 }
 
 export function sell(save: SaveData, id: string, qty = 1): Result<{ earned: number }> {
-  const item = getItem(id)
-  if (!isCrop(item) || qty < 1) return fail('invalid')
+  const price = sellPrice(getItem(id))
+  if (price <= 0 || qty < 1) return fail('invalid')
   const have = save.inventory[id] ?? 0
   if (have < qty) return fail('not-in-inventory')
-  const earned = item.sell * qty
+  const earned = price * qty
   return {
     ok: true,
     earned,

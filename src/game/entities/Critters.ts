@@ -1,54 +1,113 @@
 import Phaser from 'phaser'
 import { RES, type Point } from '../config/constants'
+import { pickButterfly, type ButterflySpecies } from '../../features/garden/butterflies'
 
-const BUTTERFLY_KEYS = ['butterfly_pink', 'butterfly_lav', 'butterfly_yellow']
 const SKY = { left: 160, right: 1200, top: 200, bottom: 560 }
 
-/** Bướm bay lượn quanh vườn, đập cánh nhẹ nhàng. */
-export class Butterflies {
-  private readonly list: Phaser.GameObjects.Image[] = []
+interface Fly {
+  img: Phaser.GameObjects.Image
+  species: ButterflySpecies
+  tween?: Phaser.Tweens.Tween
+}
 
-  constructor(private readonly scene: Phaser.Scene, count = 3) {
+/**
+ * Bướm bay lượn quanh vườn, đập cánh nhẹ nhàng.
+ * Bấm vào bướm để "ngắm" và ghi vào bộ sưu tập; bướm bay đi rồi loài khác tới.
+ */
+export class Butterflies {
+  private readonly list: Fly[] = []
+  private hidden = false
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    count: number,
+    private readonly onObserve: (species: ButterflySpecies, x: number, y: number) => void,
+  ) {
     for (let i = 0; i < count; i++) {
-      const b = scene.add
-        .image(Phaser.Math.Between(SKY.left, SKY.right), Phaser.Math.Between(SKY.top, SKY.bottom), BUTTERFLY_KEYS[i % 3])
+      const species = pickButterfly()
+      const img = scene.add
+        .image(Phaser.Math.Between(SKY.left, SKY.right), Phaser.Math.Between(SKY.top, SKY.bottom), species.texture)
         .setScale(1 / RES)
         .setDepth(70_000)
-      scene.tweens.add({ targets: b, scaleX: 0.3 / RES, duration: 140, yoyo: true, repeat: -1, delay: i * 60 })
-      this.list.push(b)
-      this.fly(b)
+      // Vùng bấm rộng hơn hình để dễ bấm trúng bướm đang bay.
+      img.setInteractive({ hitArea: new Phaser.Geom.Circle(44, 36, 56), hitAreaCallback: Phaser.Geom.Circle.Contains, useHandCursor: true })
+      scene.tweens.add({ targets: img, scaleX: 0.3 / RES, duration: 140, yoyo: true, repeat: -1, delay: i * 60 })
+      const fly: Fly = { img, species }
+      img.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+        e.stopPropagation()
+        this.observe(fly)
+      })
+      this.list.push(fly)
+      this.fly(fly)
     }
   }
 
-  private fly(b: Phaser.GameObjects.Image): void {
+  private fly(f: Fly, fast = false): void {
     const tx = Phaser.Math.Between(SKY.left, SKY.right)
     const ty = Phaser.Math.Between(SKY.top, SKY.bottom)
-    const dist = Phaser.Math.Distance.Between(b.x, b.y, tx, ty)
-    b.setFlipX(tx < b.x)
-    this.scene.tweens.add({
-      targets: b,
+    const dist = Phaser.Math.Distance.Between(f.img.x, f.img.y, tx, ty)
+    f.img.setFlipX(tx < f.img.x)
+    f.tween = this.scene.tweens.add({
+      targets: f.img,
       x: tx,
       y: { value: ty, ease: 'Sine.easeInOut' },
-      duration: Math.max(1800, dist * 14),
-      delay: Phaser.Math.Between(0, 1500),
-      onComplete: () => this.fly(b),
+      duration: fast ? 900 : Math.max(1800, dist * 14),
+      delay: fast ? 0 : Phaser.Math.Between(0, 1500),
+      onComplete: () => this.fly(f),
     })
+  }
+
+  private observe(f: Fly): void {
+    if (this.hidden) return
+    this.onObserve(f.species, f.img.x, f.img.y)
+    // Bay vụt ra khỏi màn hình rồi một con bướm khác bay tới.
+    f.tween?.remove()
+    f.img.disableInteractive()
+    const out = f.img.x < WORLD_CENTER ? -80 : 1360
+    f.img.setFlipX(out < f.img.x)
+    this.scene.tweens.add({
+      targets: f.img,
+      x: out,
+      y: f.img.y - 120,
+      duration: 900,
+      ease: 'Sine.easeIn',
+      onComplete: () => {
+        f.species = pickButterfly()
+        f.img.setTexture(f.species.texture)
+        f.img.setPosition(out, Phaser.Math.Between(SKY.top, SKY.bottom))
+        f.img.setInteractive()
+        this.scene.time.delayedCall(Phaser.Math.Between(2000, 5000), () => this.fly(f))
+      },
+    })
+  }
+
+  /** Bướm trốn mưa. */
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden
+    for (const f of this.list) {
+      this.scene.tweens.add({ targets: f.img, alpha: hidden ? 0 : 1, duration: 800 })
+      if (hidden) f.img.disableInteractive()
+      else f.img.setInteractive()
+    }
   }
 
   /** Con bướm gần điểm (x, y) nhất. */
   nearest(x: number, y: number): Point | null {
+    if (this.hidden) return null
     let best: Point | null = null
     let bestD = Infinity
-    for (const b of this.list) {
-      const d = Phaser.Math.Distance.Between(x, y, b.x, b.y)
+    for (const f of this.list) {
+      const d = Phaser.Math.Distance.Between(x, y, f.img.x, f.img.y)
       if (d < bestD) {
         bestD = d
-        best = { x: b.x, y: b.y }
+        best = { x: f.img.x, y: f.img.y }
       }
     }
     return bestD < 420 ? best : null
   }
 }
+
+const WORLD_CENTER = 640
 
 /** Chú chim nhỏ đậu trên hàng rào, thỉnh thoảng nhảy lò cò. */
 export function fenceBird(scene: Phaser.Scene, fenceY: number): void {

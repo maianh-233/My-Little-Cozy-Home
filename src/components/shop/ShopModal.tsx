@@ -1,22 +1,23 @@
 import { useState } from 'react'
 import { useGameStore } from '../../stores/gameStore'
-import { getItem, isCrop, itemsOf, type Category, type ItemDef } from '../../features/catalog/items'
+import { getItem, itemsOf, sellPrice, type Category, type ItemDef } from '../../features/catalog/items'
 import { Modal } from '../common/Modal'
 import { Tabs } from '../common/Tabs'
 import { Coins, ItemThumb } from '../common/ItemThumb'
 import { t } from '../../i18n'
 
-type ShopTab = 'seed' | 'furniture' | 'surface' | 'garden' | 'outfit' | 'sell'
+type ShopTab = 'seed' | 'ingredient' | 'furniture' | 'surface' | 'garden' | 'outfit' | 'sell'
 
 const TAB_CATEGORIES: Record<Exclude<ShopTab, 'sell'>, Category[]> = {
   seed: ['seed'],
+  ingredient: ['ingredient'],
   furniture: ['furniture'],
   surface: ['wallpaper', 'floor'],
   garden: ['garden'],
   outfit: ['hat', 'neck'],
 }
 
-const TABS: ShopTab[] = ['seed', 'furniture', 'surface', 'garden', 'outfit', 'sell']
+const TABS: ShopTab[] = ['seed', 'ingredient', 'furniture', 'surface', 'garden', 'outfit', 'sell']
 
 const isShopTab = (v: string | null): v is ShopTab => !!v && (TABS as string[]).includes(v)
 
@@ -90,7 +91,7 @@ function ShopCard({ item }: { item: ItemDef }) {
         ) : (
           <>
             <BuyButton price={item.price} affordable={save.coins >= item.price} onClick={() => doBuy(1)} />
-            {item.category === 'seed' && (
+            {(item.category === 'seed' || item.category === 'ingredient') && (
               <BuyButton price={item.price * 5} affordable={save.coins >= item.price * 5} onClick={() => doBuy(5)} label="×5" />
             )}
           </>
@@ -116,7 +117,7 @@ function BuyButton({ price, affordable, onClick, label }: { price: number; affor
 function SellList() {
   const inventory = useGameStore((s) => s.save?.inventory ?? {})
   const sell = useGameStore((s) => s.sell)
-  const crops = Object.entries(inventory).filter(([id]) => isCrop(getItem(id)))
+  const crops = Object.entries(inventory).filter(([id]) => sellPrice(getItem(id)) > 0)
 
   return (
     <div>
@@ -127,21 +128,22 @@ function SellList() {
         <ul className="space-y-2">
           {crops.map(([id, count]) => {
             const item = getItem(id)
-            if (!isCrop(item)) return null
+            const price = sellPrice(item)
+            if (!item || price <= 0) return null
             return (
               <li key={id} className="flex items-center gap-3 rounded-3xl bg-white p-2 pr-3 shadow-cozy ring-2 ring-beige">
                 <ItemThumb id={id} className="size-12" />
                 <div className="flex-1">
                   <p className="font-extrabold">{item.name}</p>
                   <p className="text-xs font-bold text-cocoa-soft">
-                    ×{count} · 🌼 {item.sell}
+                    ×{count} · 🌼 {price}
                   </p>
                 </div>
                 <button type="button" onClick={() => sell(id, 1)} className="cursor-pointer rounded-full bg-butter px-3 py-1 text-xs font-extrabold shadow-cozy">
                   {t.sell} 1
                 </button>
                 <button type="button" onClick={() => sell(id, count)} className="cursor-pointer rounded-full bg-mint px-3 py-1 text-xs font-extrabold shadow-cozy">
-                  {t.sellAll} (+{item.sell * count})
+                  {t.sellAll} (+{price * count})
                 </button>
               </li>
             )

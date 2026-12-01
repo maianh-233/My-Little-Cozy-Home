@@ -3,10 +3,15 @@ import { getItem, isPlaceable, isUnique } from '../catalog/items'
 import { addInventory, fail, type Result } from '../result'
 import { canPlace, clampPlacement, defaultSpot, newUid } from './placement'
 
-const placedOf = (save: SaveData, loc: Location) => (loc === 'home' ? save.home.placed : save.garden.placed)
+export const placedOf = (save: SaveData, loc: Location): PlacedItem[] =>
+  loc === 'home' ? save.home.placed : loc === 'garden' ? save.garden.placed : save.kitchen.placed
 
 const withPlaced = (save: SaveData, loc: Location, placed: PlacedItem[]): SaveData =>
-  loc === 'home' ? { ...save, home: { ...save.home, placed } } : { ...save, garden: { ...save.garden, placed } }
+  loc === 'home'
+    ? { ...save, home: { ...save.home, placed } }
+    : loc === 'garden'
+      ? { ...save, garden: { ...save.garden, placed } }
+      : { ...save, kitchen: { placed } }
 
 /** Lấy đồ từ túi ra đặt vào nhà/vườn. */
 export function placeFromInventory(save: SaveData, loc: Location, itemId: string, uid = newUid()): Result<{ uid: string }> {

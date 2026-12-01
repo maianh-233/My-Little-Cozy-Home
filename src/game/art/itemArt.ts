@@ -2,6 +2,8 @@ import { C, svg } from './palette'
 import { ITEMS, isCrop, itemsOf, type CropItem } from '../../features/catalog/items'
 import { floorSvg, wallpaperSvg } from './roomArt'
 import { catPortrait } from './catArt'
+import { bouquetArt, goodsArt } from './goodsArt'
+import { CLOUD_SVG, kitchenBackground, RAINDROP_SVG } from './kitchenArt'
 
 /**
  * Hình vẽ cho mọi vật phẩm. Key trùng với id trong danh mục.
@@ -463,6 +465,18 @@ const butterfly = (color: string, accent: string) =>
       `<path d="M21 10 q-4 -6 -6 -6 M23 10 q4 -6 6 -6" fill="none" ${o(1.6)}/>`,
   )
 
+const rainbowButterfly = () =>
+  svg(
+    44,
+    36,
+    `<defs><linearGradient id="rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9bccb"/><stop offset="0.35" stop-color="#fde7a0"/><stop offset="0.65" stop-color="#bfe6d3"/><stop offset="1" stop-color="#d9cdf2"/></linearGradient></defs>` +
+      `<path d="M22 18 C10 -2 -2 6 6 18 C-2 30 12 36 22 20 Z" fill="url(#rb)" ${o(2)}/>` +
+      `<path d="M22 18 C34 -2 46 6 38 18 C46 30 32 36 22 20 Z" fill="url(#rb)" ${o(2)}/>` +
+      `<circle cx="11" cy="14" r="2.5" fill="#fff"/><circle cx="33" cy="14" r="2.5" fill="#fff"/>` +
+      `<ellipse cx="22" cy="19" rx="2.5" ry="9" fill="${C.outline}"/>` +
+      `<path d="M21 10 q-4 -6 -6 -6 M23 10 q4 -6 6 -6" fill="none" ${o(1.6)}/>`,
+  )
+
 const bird = () =>
   svg(
     48,
@@ -578,6 +592,9 @@ const PLACEABLE_ART: Record<string, () => string> = {
   birdbath: birdbath,
   flowerpot_big: flowerpotBig,
   mushroom_lamp: mushroomLamp,
+  bouquet_pink: () => bouquetArt('pink'),
+  bouquet_mint: () => bouquetArt('mint'),
+  bouquet_lavender: () => bouquetArt('lavender'),
 }
 
 export const plantTextureKey = (cropId: string, stage: number) =>
@@ -601,12 +618,33 @@ export function gameItemTextures(): Record<string, string> {
   out.butterfly_pink = butterfly('#fbc6d4', C.pinkDeep)
   out.butterfly_lav = butterfly('#dcd0f5', C.yellow)
   out.butterfly_yellow = butterfly('#fde7a0', C.pink)
+  out.butterfly_blue = butterfly('#9fd0ea', '#ffffff')
+  out.butterfly_rainbow = rainbowButterfly()
+  out.kitchen_bg = kitchenBackground()
+  out.raindrop = RAINDROP_SVG
+  out.cloud = CLOUD_SVG
   out.bird = bird()
   out.droplet = droplet()
   out.icon_water = waterIcon()
   out.icon_ready = readyIcon()
   out.garden_bg = gardenBackground()
   return out
+}
+
+/** Hình bướm theo texture, dùng cho sổ tay trong giao diện. */
+export function butterflySvg(texture: string): string {
+  switch (texture) {
+    case 'butterfly_lav':
+      return butterfly('#dcd0f5', C.yellow)
+    case 'butterfly_yellow':
+      return butterfly('#fde7a0', C.pink)
+    case 'butterfly_blue':
+      return butterfly('#9fd0ea', '#ffffff')
+    case 'butterfly_rainbow':
+      return rainbowButterfly()
+    default:
+      return butterfly('#fbc6d4', C.pinkDeep)
+  }
 }
 
 const thumbCache = new Map<string, string>()
@@ -634,6 +672,11 @@ export function itemThumbSvg(id: string): string {
         break
       case 'floor':
         markup = floorSvg(id, 140, 100)
+        break
+      case 'ingredient':
+      case 'fish':
+      case 'dish':
+        markup = goodsArt(id) ?? markup
         break
       case 'hat':
         markup = catPortrait({ hat: id, neck: null })

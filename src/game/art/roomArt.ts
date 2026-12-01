@@ -113,11 +113,11 @@ export function floorSvg(id: string, w = ROOM_W, h = FLOOR_H): string {
 
 // ---------- Phần cố định: cửa sổ, vệt nắng, đèn dây ----------
 
+/** Khung kính cửa sổ phòng khách (để vẽ mưa, mây phía sau kính). */
+export const HOME_WINDOW = { x: 500, y: 70, w: 280, h: 230 }
+
 function windowArt(): string {
-  const x = 500
-  const y = 70
-  const w = 280
-  const h = 230
+  const { x, y, w, h } = HOME_WINDOW
   const blossom = (bx: number, by: number) =>
     `<g transform="translate(${bx} ${by})">` +
     [0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-6" r="5" fill="#fbcfe0" transform="rotate(${a})"/>`).join('') +

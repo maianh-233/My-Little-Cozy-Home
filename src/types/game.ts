@@ -27,9 +27,47 @@ export type Language = 'vi'
 export interface GameSettings {
   language: Language
   soundOn: boolean
+  /** 0..1 */
+  musicVolume: number
+  /** 0..1 */
+  sfxVolume: number
 }
 
-export type Location = 'home' | 'garden'
+export type Location = 'home' | 'garden' | 'kitchen'
+
+/** Một nhãn dán trên ảnh. Tọa độ theo phần trăm khung ảnh. */
+export interface Sticker {
+  id: string
+  emoji: string
+  x: number
+  y: number
+}
+
+/** Thông tin ảnh trong sổ kỷ niệm. Ảnh thật lưu riêng (xem photoStore). */
+export interface PhotoMeta {
+  id: string
+  createdAt: number
+  location: Location
+  note: string
+  stickers: Sticker[]
+}
+
+export interface Milestone {
+  id: string
+  at: number
+}
+
+/** Nhật ký và bộ sưu tập. */
+export interface Journal {
+  /** Số lần đã nấu mỗi món. */
+  cooked: Record<string, number>
+  /** Số cá đã câu mỗi loại. */
+  fish: Record<string, number>
+  /** Các loài bướm đã ngắm. */
+  butterflies: string[]
+  milestones: Milestone[]
+  bestScores: Record<string, number>
+}
 
 /** Một món đồ đã được đặt trong nhà hoặc ngoài vườn. */
 export interface PlacedItem {
@@ -58,7 +96,7 @@ export interface Outfit {
 
 /** Toàn bộ dữ liệu được lưu xuống IndexedDB. */
 export interface SaveData {
-  version: 2
+  version: 3
   createdAt: number
   lastPlayedAt: number
   cat: CatProfile
@@ -75,6 +113,9 @@ export interface SaveData {
   outfit: Outfit
   /** Các loại cây đã từng thu hoạch (bộ sưu tập). */
   discovered: string[]
+  kitchen: { placed: PlacedItem[] }
+  journal: Journal
+  photos: PhotoMeta[]
 }
 
 /** Hoạt động hiện tại của mèo, do Phaser cập nhật để React hiển thị. */
@@ -89,4 +130,4 @@ export type CatActivity =
   | 'talking'
 
 /** Lệnh từ giao diện React gửi vào thế giới game. */
-export type CatCommand = 'feed' | 'play' | 'pet' | 'talk'
+export type CatCommand = 'feed' | 'play' | 'pet' | 'talk' | 'treat'

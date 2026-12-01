@@ -54,6 +54,10 @@ export function startAutosave(): () => void {
       a.garden.placed !== b.garden.placed ||
       a.outfit !== b.outfit ||
       a.discovered !== b.discovered ||
+      a.kitchen !== b.kitchen ||
+      a.journal !== b.journal ||
+      a.photos !== b.photos ||
+      a.settings !== b.settings ||
       plotsChangedByPlayer(a.garden.plots, b.garden.plots)
     ) {
       saveSoon()

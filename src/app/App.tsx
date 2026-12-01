@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useGameStore } from '../stores/gameStore'
 import { loadGame } from '../services/saveService'
 import { startAutosave } from '../services/autosave'
+import { startAudioBridge } from '../services/audioBridge'
 import { TitleScreen } from '../components/dialogs/TitleScreen'
 import { GameScreen } from '../components/game-ui/GameScreen'
 import { t } from '../i18n'
@@ -21,6 +22,7 @@ export function App() {
   }, [setExistingSave])
 
   useEffect(() => startAutosave(), [])
+  useEffect(() => startAudioBridge(), [])
 
   if (screen === 'loading') {
     return (

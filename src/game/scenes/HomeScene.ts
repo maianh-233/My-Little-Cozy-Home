@@ -1,7 +1,8 @@
 import Phaser from 'phaser'
 import { LivingScene } from './LivingScene'
 import { sunMotes, windowPetals } from '../interactions/effects'
-import { floorSvg, FLOOR_TOP, wallpaperSvg } from '../art/roomArt'
+import { floorSvg, FLOOR_TOP, HOME_WINDOW, wallpaperSvg } from '../art/roomArt'
+import { WeatherLayer } from '../systems/WeatherLayer'
 import { loadSvgTextures } from '../art/loadSvgTextures'
 import { RES } from '../config/constants'
 import type { SaveData } from '../../types/game'
@@ -27,6 +28,7 @@ export class HomeScene extends LivingScene {
     this.add.image(0, 0, 'room_fixed').setOrigin(0).setScale(1 / RES).setDepth(-950)
     sunMotes(this)
     windowPetals(this)
+    new WeatherLayer(this, 'window', HOME_WINDOW)
     return this.floor
   }
 

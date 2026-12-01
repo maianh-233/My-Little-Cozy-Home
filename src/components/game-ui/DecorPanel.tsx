@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useGameStore } from '../../stores/gameStore'
 import { getItem, itemsOf } from '../../features/catalog/items'
 import { LOCATION_CATEGORY } from '../../features/home/placement'
+import { placedOf } from '../../features/home/decorLogic'
 import { ItemThumb } from '../common/ItemThumb'
 import { Tabs } from '../common/Tabs'
 import { t } from '../../i18n'
@@ -48,7 +49,7 @@ export function DecorPanel() {
 
 function SelectedToolbar({ uid }: { uid: string }) {
   const location = useGameStore((s) => s.location)
-  const placed = useGameStore((s) => (location === 'home' ? s.save?.home.placed : s.save?.garden.placed))
+  const placed = useGameStore((s) => (s.save ? placedOf(s.save, location) : undefined))
   const flipItem = useGameStore((s) => s.flipItem)
   const storeItem = useGameStore((s) => s.storeItem)
   const select = useGameStore((s) => s.select)

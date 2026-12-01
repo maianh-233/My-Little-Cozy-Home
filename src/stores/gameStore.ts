@@ -1,16 +1,33 @@
 import { create } from 'zustand'
-import type { CatActivity, Location, Outfit, SaveData } from '../types/game'
+import type { CatActivity, GameSettings, Location, Outfit, SaveData, Sticker } from '../types/game'
 import { applyAction, bondLevel, tickStats, type CatAction } from '../features/cat/catLogic'
 import { createNewSave } from '../services/saveService'
 import type { FailReason, Result } from '../features/result'
 import { buy, LEVEL_UP_COINS_PER_LEVEL, sell } from '../features/shop/economy'
-import { growAll, harvest, plant, water } from '../features/garden/gardenLogic'
+import { growAll, harvest, plant, rainWater, water } from '../features/garden/gardenLogic'
+import { cook } from '../features/kitchen/recipes'
+import { arrangeFlowers, catchFish, finishYarnGame, giveTreat, type Vase } from '../features/minigames/activities'
+import { addMilestone } from '../features/journal/milestones'
+import { addPhoto, MAX_PHOTOS, removePhoto, setNote, setStickers } from '../features/journal/photos'
+import { deletePhoto } from '../services/photoStore'
+import { weatherAt } from '../features/weather/weather'
 import { equip, flipItem, moveItem, placeFromInventory, setSurface, storeItem } from '../features/home/decorLogic'
 import { t } from '../i18n'
 
 export type Screen = 'loading' | 'title' | 'playing'
 export type ActionResult = 'ok' | 'cooldown' | 'no-save'
-export type Panel = 'shop' | 'bag' | 'wardrobe' | 'seeds'
+export type Panel =
+  | 'shop'
+  | 'bag'
+  | 'wardrobe'
+  | 'seeds'
+  | 'kitchen'
+  | 'games'
+  | 'album'
+  | 'settings'
+  | 'fishing'
+  | 'yarn'
+  | 'flowers'
 
 export interface Toast {
   id: number
@@ -51,6 +68,8 @@ interface GameState {
   /** Ô đất đang chọn để gieo hạt. */
   seedPlot: number | null
   toasts: Toast[]
+  /** Đang ở chế độ chụp ảnh (ẩn giao diện). */
+  photoMode: boolean
 
   setExistingSave: (save: SaveData | null) => void
   startNewGame: (catName: string) => void
@@ -74,6 +93,20 @@ interface GameState {
   storeItem: (uid: string) => void
   setSurface: (id: string) => boolean
   equip: (slot: keyof Outfit, id: string | null) => boolean
+
+  cook: (dish: string, perfect: boolean) => number | null
+  catchFish: (fishId: string) => boolean
+  finishYarnGame: (score: number) => { coins: number; newBest: boolean } | null
+  arrangeFlowers: (vase: Vase, flowers: string[]) => string | null
+  giveTreat: (dish: string) => boolean
+  /** Ghi nhận đã ngắm một loài bướm. Trả về true nếu là loài mới. */
+  observeButterfly: (id: string) => boolean
+  addPhoto: (id: string) => void
+  setPhotoNote: (id: string, note: string) => void
+  setPhotoStickers: (id: string, stickers: Sticker[]) => void
+  removePhoto: (id: string) => void
+  setSettings: (patch: Partial<GameSettings>) => void
+  setPhotoMode: (on: boolean) => void
 
   setLocation: (location: Location) => void
   setDecorMode: (on: boolean) => void
@@ -107,6 +140,7 @@ const UI_RESET = {
   shopTab: null,
   seedPlot: null,
   toasts: [] as Toast[],
+  photoMode: false,
 }
 
 export const useGameStore = create<GameState>()((set, get) => {
@@ -174,7 +208,9 @@ export const useGameStore = create<GameState>()((set, get) => {
       const { save, activity } = get()
       if (!save) return
       const stats = tickStats(save.cat.stats, seconds, activity === 'sleeping')
-      const plots = growAll(save.garden.plots, now)
+      const grown = growAll(save.garden.plots, now)
+      // Trời mưa thì vườn tự được tưới.
+      const plots = weatherAt(now) === 'rain' ? rainWater(grown, now) : grown
       set({
         save: {
           ...save,
@@ -197,13 +233,14 @@ export const useGameStore = create<GameState>()((set, get) => {
       const after = bondLevel(bondPoints).level
       // Lên cấp thân thiết: mèo "tặng" xu hoa.
       const gift = after > before ? after * LEVEL_UP_COINS_PER_LEVEL : 0
+      const updated: SaveData = {
+        ...save,
+        coins: save.coins + gift,
+        cat: { ...save.cat, stats: result.stats, bondPoints },
+        stats: { ...save.stats, [counter]: save.stats[counter] + 1 },
+      }
       set({
-        save: {
-          ...save,
-          coins: save.coins + gift,
-          cat: { ...save.cat, stats: result.stats, bondPoints },
-          stats: { ...save.stats, [counter]: save.stats[counter] + 1 },
-        },
+        save: gift > 0 ? addMilestone(updated, `bond-${after}`, now) : updated,
         lastRewardAt: { ...lastRewardAt, [action]: now },
         dirty: true,
       })
@@ -274,6 +311,66 @@ export const useGameStore = create<GameState>()((set, get) => {
       const r = withSave((s) => equip(s, slot, id))
       return !!r && commit(r)
     },
+
+    // ---------- Bếp, hoạt động, sổ kỷ niệm ----------
+    cook: (dish, perfect) => {
+      const r = withSave((s) => cook(s, dish, perfect))
+      return r && commit(r) ? r.qty : null
+    },
+    catchFish: (fishId) => {
+      const r = withSave((s) => catchFish(s, fishId))
+      return !!r && commit(r)
+    },
+    finishYarnGame: (score) => {
+      const r = withSave((s) => finishYarnGame(s, score))
+      return r && commit(r) ? { coins: r.coins, newBest: r.newBest } : null
+    },
+    arrangeFlowers: (vase, flowers) => {
+      const r = withSave((s) => arrangeFlowers(s, vase, flowers))
+      return r && commit(r) ? r.itemId : null
+    },
+    giveTreat: (dish) => {
+      const r = withSave((s) => giveTreat(s, dish))
+      if (!r || !commit(r)) return false
+      if (r.levelUp) {
+        const gift = r.levelUp * LEVEL_UP_COINS_PER_LEVEL
+        set((st) => (st.save ? { save: { ...st.save, coins: st.save.coins + gift } } : {}))
+        get().toast(t.toast.levelUp(r.save.cat.name, r.levelUp, gift), 'success')
+      }
+      return true
+    },
+    observeButterfly: (id) => {
+      const { save } = get()
+      if (!save || save.journal.butterflies.includes(id)) return false
+      set({ save: { ...save, journal: { ...save.journal, butterflies: [...save.journal.butterflies, id] } }, dirty: true })
+      return true
+    },
+    addPhoto: (id) => {
+      const { save, location } = get()
+      if (!save) return
+      const next = addPhoto(save, id, location)
+      // Sổ đầy thì bỏ bớt ảnh cũ nhất.
+      const overflow = next.photos.slice(MAX_PHOTOS)
+      overflow.forEach((p) => void deletePhoto(p.id))
+      set({ save: overflow.length ? { ...next, photos: next.photos.slice(0, MAX_PHOTOS) } : next, dirty: true })
+    },
+    setPhotoNote: (id, note) => {
+      const { save } = get()
+      if (save) set({ save: setNote(save, id, note), dirty: true })
+    },
+    setPhotoStickers: (id, stickers) => {
+      const { save } = get()
+      if (save) set({ save: setStickers(save, id, stickers), dirty: true })
+    },
+    removePhoto: (id) => {
+      const { save } = get()
+      if (save) set({ save: removePhoto(save, id), dirty: true })
+    },
+    setSettings: (patch) => {
+      const { save } = get()
+      if (save) set({ save: { ...save, settings: { ...save.settings, ...patch } }, dirty: true })
+    },
+    setPhotoMode: (on) => set({ photoMode: on, panel: null, decorMode: false, selectedUid: null }),
 
     // ---------- Giao diện ----------
     setLocation: (location) => {

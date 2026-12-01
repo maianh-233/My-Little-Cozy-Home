@@ -9,6 +9,8 @@ interface Events {
   command: CatCommand
   /** Phaser → React: cảnh ngôi nhà đã sẵn sàng. */
   ready: null
+  /** React → Phaser: chụp ảnh màn hình game, trả ảnh qua callback. */
+  snapshot: (blob: Blob | null) => void
 }
 
 type Handler<T> = (payload: T) => void

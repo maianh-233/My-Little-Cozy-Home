@@ -3,7 +3,18 @@
  * Hình vẽ của từng món nằm ở src/game/art/itemArt.ts, dùng cùng id.
  */
 
-export type Category = 'seed' | 'crop' | 'furniture' | 'garden' | 'wallpaper' | 'floor' | 'hat' | 'neck'
+export type Category =
+  | 'seed'
+  | 'crop'
+  | 'ingredient'
+  | 'fish'
+  | 'dish'
+  | 'furniture'
+  | 'garden'
+  | 'wallpaper'
+  | 'floor'
+  | 'hat'
+  | 'neck'
 
 /** Cách gắn đồ vào cảnh: đặt trên sàn, treo tường, hay trải sàn (thảm). */
 export type Mount = 'floor' | 'wall' | 'rug'
@@ -43,7 +54,18 @@ export interface UniqueItem extends BaseItem {
   category: 'wallpaper' | 'floor' | 'hat' | 'neck'
 }
 
-export type ItemDef = CropItem | SeedItem | PlaceableItem | UniqueItem
+/** Nguyên liệu mua ở cửa hàng, cá câu được, món ăn nấu được. */
+export interface GoodsItem extends BaseItem {
+  category: 'ingredient' | 'fish' | 'dish'
+  /** Giá bán lại. 0 = không bán được. */
+  sell: number
+  /** Món mèo ăn được (cho ăn trực tiếp từ túi đồ). */
+  treat?: { fullness: number; mood: number; bond: number }
+  /** Độ hiếm (cá): càng nhỏ càng hiếm. */
+  weight?: number
+}
+
+export type ItemDef = CropItem | SeedItem | PlaceableItem | UniqueItem | GoodsItem
 
 const crop = (
   id: string,
@@ -80,6 +102,17 @@ const unique = (id: string, name: string, category: UniqueItem['category'], pric
   price,
 })
 
+const goods = (
+  id: string,
+  name: string,
+  category: GoodsItem['category'],
+  price: number,
+  sell: number,
+  extra: Partial<Pick<GoodsItem, 'treat' | 'weight'>> = {},
+): GoodsItem => ({ id, name, category, price, sell, ...extra })
+
+const treat = (fullness: number, mood: number, bond: number) => ({ treat: { fullness, mood, bond } })
+
 const LIST: ItemDef[] = [
   // Cây trồng
   crop('tulip', 'Hoa tulip', 14, [30, 45, 60], 'flower', '#f48fb1'),
@@ -95,6 +128,38 @@ const LIST: ItemDef[] = [
   seed('carrot', 'Hạt cà rốt', 5),
   seed('tomato', 'Hạt cà chua', 10),
   seed('strawberry', 'Hạt dâu tây', 15),
+
+  // Nguyên liệu (mua ở cửa hàng)
+  goods('flour', 'Bột mì', 'ingredient', 4, 0),
+  goods('sugar', 'Đường', 'ingredient', 3, 0),
+  goods('milk', 'Sữa tươi', 'ingredient', 5, 0),
+  goods('egg', 'Trứng gà', 'ingredient', 4, 0),
+  goods('butter', 'Bơ', 'ingredient', 6, 0),
+  goods('tea_leaf', 'Lá trà', 'ingredient', 5, 0),
+
+  // Cá (câu được)
+  goods('fish_minnow', 'Cá bống nhỏ', 'fish', 0, 8, { weight: 50 }),
+  goods('fish_carp', 'Cá chép hồng', 'fish', 0, 16, { weight: 30 }),
+  goods('fish_salmon', 'Cá hồi', 'fish', 0, 28, { weight: 15 }),
+  goods('fish_golden', 'Cá vàng may mắn', 'fish', 0, 80, { weight: 5 }),
+
+  // Món ăn (nấu trong bếp)
+  goods('dish_cookie', 'Bánh quy bơ', 'dish', 0, 30),
+  goods('dish_carrot_cake', 'Bánh cà rốt', 'dish', 0, 70),
+  goods('dish_strawberry_cake', 'Bánh kem dâu', 'dish', 0, 150),
+  goods('dish_flower_tea', 'Trà hoa tulip', 'dish', 0, 45),
+  goods('dish_daisy_milk_tea', 'Trà sữa hoa cúc', 'dish', 0, 60),
+  goods('dish_sunflower_cookie', 'Bánh quy hướng dương', 'dish', 0, 90),
+  goods('dish_tomato_soup', 'Súp cà chua', 'dish', 0, 75),
+  goods('dish_pudding', 'Bánh flan', 'dish', 0, 40),
+  goods('dish_fish_treat', 'Bánh cá cho mèo', 'dish', 0, 20, treat(35, 15, 6)),
+  goods('dish_salmon_bowl', 'Cơm cá hồi cho mèo', 'dish', 0, 50, treat(60, 25, 12)),
+  goods('dish_milk_pudding', 'Pudding sữa cho mèo', 'dish', 0, 25, treat(25, 25, 8)),
+
+  // Bình hoa cắm (làm ở hoạt động Cắm hoa, đặt được trong nhà)
+  place('bouquet_pink', 'Bình hoa hồng phấn', 'furniture', 'floor', 0, 90, 130),
+  place('bouquet_mint', 'Bình hoa bạc hà', 'furniture', 'floor', 0, 90, 130),
+  place('bouquet_lavender', 'Bình hoa oải hương', 'furniture', 'floor', 0, 90, 130),
 
   // Nội thất trong nhà
   place('sofa_mint', 'Sofa bạc hà', 'furniture', 'floor', 220, 380, 150),
@@ -154,6 +219,10 @@ export const isCrop = (i: ItemDef | undefined): i is CropItem => i?.category ===
 export const isSeed = (i: ItemDef | undefined): i is SeedItem => i?.category === 'seed'
 export const isPlaceable = (i: ItemDef | undefined): i is PlaceableItem =>
   i?.category === 'furniture' || i?.category === 'garden'
+export const isGoods = (i: ItemDef | undefined): i is GoodsItem =>
+  i?.category === 'ingredient' || i?.category === 'fish' || i?.category === 'dish'
+/** Giá bán lại của một món (0 nếu không bán được). */
+export const sellPrice = (i: ItemDef | undefined): number => (isCrop(i) || isGoods(i) ? i.sell : 0)
 export const isUnique = (i: ItemDef | undefined): i is UniqueItem =>
   i?.category === 'wallpaper' || i?.category === 'floor' || i?.category === 'hat' || i?.category === 'neck'
 

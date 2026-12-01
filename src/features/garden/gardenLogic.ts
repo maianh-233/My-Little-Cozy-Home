@@ -1,9 +1,11 @@
 import type { Plot, SaveData } from '../../types/game'
-import { getItem, isCrop, isSeed } from '../catalog/items'
+import { getItem, isCrop, isSeed, itemsOf } from '../catalog/items'
 import { addInventory, fail, type Result } from '../result'
+import { addMilestone } from '../journal/milestones'
 
 export const PLOT_COUNT = 6
 export const READY_STAGE = 3
+const ALL_CROPS = itemsOf('crop')
 
 export const emptyPlot = (): Plot => ({ cropId: null, stage: 0, watered: false, stageStartedAt: 0 })
 
@@ -33,6 +35,17 @@ export function growAll(plots: Plot[], now: number): Plot[] {
     const g = growPlot(p, now)
     if (g !== p) changed = true
     return g
+  })
+  return changed ? next : plots
+}
+
+/** Trời mưa: mọi cây đang chờ tưới đều được tưới. */
+export function rainWater(plots: Plot[], now: number): Plot[] {
+  let changed = false
+  const next = plots.map((p) => {
+    if (!p.cropId || p.watered || p.stage >= READY_STAGE) return p
+    changed = true
+    return { ...p, watered: true, stageStartedAt: now }
   })
   return changed ? next : plots
 }
@@ -70,21 +83,16 @@ export function water(save: SaveData, index: number, now: number): Result {
   return { ok: true, save: withPlot(save, index, { ...plot, watered: true, stageStartedAt: now }) }
 }
 
-export function harvest(save: SaveData, index: number): Result<{ cropId: string; qty: number }> {
+export function harvest(save: SaveData, index: number, now = Date.now()): Result<{ cropId: string; qty: number }> {
   const plot = save.garden.plots[index]
   if (!plot?.cropId) return fail('invalid')
   if (plot.stage < READY_STAGE) return fail('not-ready')
   const crop = getItem(plot.cropId)
   if (!isCrop(crop)) return fail('invalid')
   const next = withPlot(save, index, emptyPlot())
-  return {
-    ok: true,
-    cropId: crop.id,
-    qty: crop.yield,
-    save: {
-      ...next,
-      inventory: addInventory(save.inventory, crop.id, crop.yield),
-      discovered: save.discovered.includes(crop.id) ? save.discovered : [...save.discovered, crop.id],
-    },
-  }
+  const discovered = save.discovered.includes(crop.id) ? save.discovered : [...save.discovered, crop.id]
+  let out: SaveData = { ...next, inventory: addInventory(save.inventory, crop.id, crop.yield), discovered }
+  out = addMilestone(out, 'first-harvest', now)
+  if (discovered.length === ALL_CROPS.length) out = addMilestone(out, 'all-crops', now)
+  return { ok: true, cropId: crop.id, qty: crop.yield, save: out }
 }

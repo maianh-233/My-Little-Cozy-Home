@@ -9,6 +9,14 @@ import { ShopModal } from '../shop/ShopModal'
 import { BagModal } from '../inventory/BagModal'
 import { SeedPicker } from '../inventory/SeedPicker'
 import { WardrobeModal } from '../dialogs/WardrobeModal'
+import { SettingsModal } from '../dialogs/SettingsModal'
+import { KitchenModal } from '../kitchen/KitchenModal'
+import { GamesModal } from '../games/GamesModal'
+import { FishingGame } from '../games/FishingGame'
+import { YarnGame } from '../games/YarnGame'
+import { FlowerGame } from '../games/FlowerGame'
+import { AlbumModal } from '../album/AlbumModal'
+import { PhotoMode } from '../photo/PhotoMode'
 import { useGameStore } from '../../stores/gameStore'
 import { saveNow } from '../../services/autosave'
 import { gameBus } from '../../utils/eventBus'
@@ -22,6 +30,7 @@ export function GameScreen() {
   const backToTitle = useGameStore((s) => s.backToTitle)
   const decorMode = useGameStore((s) => s.decorMode)
   const panel = useGameStore((s) => s.panel)
+  const photoMode = useGameStore((s) => s.photoMode)
   const saved = useSavedFlash()
 
   useEffect(() => gameBus.on('ready', () => setReady(true)), [])
@@ -47,12 +56,14 @@ export function GameScreen() {
         </div>
       )}
 
-      {ready && (
+      {ready && photoMode && <PhotoMode />}
+
+      {ready && !photoMode && (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-4">
           <div className="flex items-start justify-between gap-3">
             <StatusPanel />
             <div className="flex flex-col items-end gap-2">
-              <MenuBar onExit={exit} />
+              <MenuBar />
               <span
                 className={`rounded-full bg-mint px-3 py-1 text-xs font-extrabold shadow-cozy transition-opacity duration-500 ${saved ? 'opacity-100' : 'opacity-0'}`}
                 aria-live="polite"
@@ -63,7 +74,7 @@ export function GameScreen() {
           </div>
 
           {/* Giữa phía trên: trạng thái mèo, gợi ý và thông báo, để không che sàn nhà. */}
-          <div className="absolute left-1/2 top-3 flex -translate-x-1/2 flex-col items-center gap-1.5 sm:top-4 max-xl:top-28 short:top-2">
+          <div className="absolute left-1/2 top-24 flex -translate-x-1/2 flex-col items-center gap-1.5 xl:top-28 short:top-20">
             <div className="hidden md:block short:hidden">
               <ActivityPill />
             </div>
@@ -97,6 +108,13 @@ export function GameScreen() {
       {panel === 'bag' && <BagModal />}
       {panel === 'wardrobe' && <WardrobeModal />}
       {panel === 'seeds' && <SeedPicker />}
+      {panel === 'kitchen' && <KitchenModal />}
+      {panel === 'games' && <GamesModal />}
+      {panel === 'fishing' && <FishingGame />}
+      {panel === 'yarn' && <YarnGame />}
+      {panel === 'flowers' && <FlowerGame />}
+      {panel === 'album' && <AlbumModal />}
+      {panel === 'settings' && <SettingsModal onExit={exit} />}
     </main>
   )
 }

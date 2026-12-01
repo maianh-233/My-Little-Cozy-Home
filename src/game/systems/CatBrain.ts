@@ -6,8 +6,9 @@ import type { Point, SceneLayout } from '../config/constants'
 import type { CatActivity, CatCommand } from '../../types/game'
 import { useGameStore } from '../../stores/gameStore'
 import { bondLevel, dominantNeed } from '../../features/cat/catLogic'
-import { FEED_LINES, PET_LINES, PLAY_LINES, SLEEP_PET_LINES, WATCH_LINES, pick, talkLine } from '../../features/cat/catDialogues'
+import { FEED_LINES, PET_LINES, PLAY_LINES, SLEEP_PET_LINES, TREAT_LINES, WATCH_LINES, pick, talkLine } from '../../features/cat/catDialogues'
 import { saveSoon } from '../../services/autosave'
+import { sfx } from '../../services/audio'
 
 /** Những gì bộ não cần từ cảnh game. */
 export interface CatWorld {
@@ -79,11 +80,14 @@ export class CatBrain {
         return this.feed()
       case 'play':
         return this.play(false)
+      case 'treat':
+        return this.treat()
     }
   }
 
   pet(): void {
     const rewarded = store().reward('pet') === 'ok'
+    sfx(this.sleeping || Math.random() < 0.25 ? 'purr' : 'heart')
     if (this.sleeping) {
       // Mèo ngủ được vuốt ve thì rừ rừ, không bị đánh thức.
       this.w.hearts(1, 'heart_lav')
@@ -110,6 +114,7 @@ export class CatBrain {
     const s = store().save
     if (!s) return
     store().reward('talk')
+    sfx('meow')
     const line = talkLine(dominantNeed(s.cat.stats), bondLevel(s.cat.bondPoints).level)
     this.interrupt([
       { kind: 'call', fn: () => this.w.say(line, 3200) },
@@ -133,6 +138,7 @@ export class CatBrain {
         fn: () => {
           this.w.setBowlFull(false)
           store().reward('feed')
+          sfx('heart')
           this.w.hearts(3)
           this.w.say(pick(FEED_LINES))
           cat.hop()
@@ -161,6 +167,7 @@ export class CatBrain {
         kind: 'call',
         fn: () => {
           store().reward('play')
+          sfx('meow')
           this.w.hearts(3)
           this.w.say(pick(PLAY_LINES))
           this.w.cat.hop()
@@ -178,6 +185,19 @@ export class CatBrain {
     this.interrupt([
       { kind: 'walk', x: this.clampX(x), y: this.clampY(y) },
       { kind: 'pose', anim: 'sit', seconds: 3, activity: 'sitting' },
+    ])
+  }
+
+  /** Người chơi đút món ăn đặc biệt (điểm đã cộng ở store): mèo ăn tại chỗ rồi vui. */
+  treat(): void {
+    this.w.hearts(4)
+    sfx('meow')
+    if (this.busy) return
+    this.interrupt([
+      { kind: 'call', fn: () => this.w.say(pick(TREAT_LINES)) },
+      { kind: 'pose', anim: 'eat', seconds: 2, activity: 'eating' },
+      { kind: 'call', fn: () => { this.w.cat.hop(); this.w.hearts(2) } },
+      { kind: 'pose', anim: 'happy', seconds: 1.2, activity: 'eating' },
     ])
   }
 
@@ -277,6 +297,7 @@ export class CatBrain {
     const dir = yarn.x >= cat.x ? 1 : -1
     cat.face(dir)
     yarn.kick(dir * Phaser.Math.Between(260, 420), Phaser.Math.Between(-160, 160))
+    sfx('pop')
     this.w.sparkles(yarn.x, yarn.y - 20)
   }
 

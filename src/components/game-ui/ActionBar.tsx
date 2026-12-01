@@ -3,7 +3,7 @@ import { gameBus } from '../../utils/eventBus'
 import type { CatCommand } from '../../types/game'
 import { t } from '../../i18n'
 
-const ACTIONS: { cmd: CatCommand; icon: string; color: string; needsFree: boolean }[] = [
+const ACTIONS: { cmd: Exclude<CatCommand, 'treat'>; icon: string; color: string; needsFree: boolean }[] = [
   { cmd: 'feed', icon: '🐟', color: 'bg-butter', needsFree: true },
   { cmd: 'play', icon: '🧶', color: 'bg-pink', needsFree: true },
   { cmd: 'pet', icon: '🤚', color: 'bg-mint', needsFree: false },

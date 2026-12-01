@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { useGameStore } from '../../stores/gameStore'
-import { getItem, isCrop, itemsOf, type Category } from '../../features/catalog/items'
+import { getItem, isGoods, itemsOf, sellPrice, type Category } from '../../features/catalog/items'
+import { gameBus } from '../../utils/eventBus'
 import { Modal } from '../common/Modal'
 import { Tabs } from '../common/Tabs'
 import { Coins, ItemThumb } from '../common/ItemThumb'
 import type { Location } from '../../types/game'
 import { t } from '../../i18n'
 
-type BagTab = 'seed' | 'crop' | 'furniture' | 'garden' | 'collection'
-const TABS: BagTab[] = ['seed', 'crop', 'furniture', 'garden', 'collection']
+type BagTab = 'seed' | 'crop' | 'ingredient' | 'fish' | 'dish' | 'furniture' | 'garden' | 'collection'
+const TABS: BagTab[] = ['seed', 'crop', 'ingredient', 'fish', 'dish', 'furniture', 'garden', 'collection']
 
-/** Đồ đặt được thuộc về nơi nào. */
-const PLACE_AT: Partial<Record<Category, Location>> = { furniture: 'home', garden: 'garden' }
+/** Đồ đặt được thuộc về nơi nào. Nội thất đặt được trong nhà hoặc bếp (nơi đang đứng). */
+const placeAtFor = (category: Category, current: Location): Location | null =>
+  category === 'garden' ? 'garden' : category === 'furniture' ? (current === 'kitchen' ? 'kitchen' : 'home') : null
 
 export function BagModal() {
   const closePanel = useGameStore((s) => s.closePanel)
@@ -28,10 +30,19 @@ export function BagModal() {
 
 function ItemList({ category }: { category: Exclude<BagTab, 'collection'> }) {
   const inventory = useGameStore((s) => s.save?.inventory ?? {})
+  const location = useGameStore((s) => s.location)
   const setLocation = useGameStore((s) => s.setLocation)
   const placeItem = useGameStore((s) => s.placeItem)
+  const giveTreat = useGameStore((s) => s.giveTreat)
+  const closePanel = useGameStore((s) => s.closePanel)
   const entries = Object.entries(inventory).filter(([id]) => getItem(id)?.category === category)
-  const placeAt = PLACE_AT[category]
+  const placeAt = placeAtFor(category, location)
+
+  const treat = (id: string) => {
+    if (!giveTreat(id)) return
+    closePanel()
+    gameBus.emit('command', 'treat')
+  }
 
   if (entries.length === 0) return <p className="py-10 text-center font-bold text-cocoa-soft">{t.empty}</p>
 
@@ -52,7 +63,16 @@ function ItemList({ category }: { category: Exclude<BagTab, 'collection'> }) {
               <ItemThumb id={id} className="max-h-20 max-w-full" />
             </div>
             <p className="mt-1 text-sm font-extrabold leading-tight">{item.name}</p>
-            {isCrop(item) && <p className="text-xs font-bold text-cocoa-soft">🌼 {item.sell}</p>}
+            {sellPrice(item) > 0 && <p className="text-xs font-bold text-cocoa-soft">🌼 {sellPrice(item)}</p>}
+            {isGoods(item) && item.treat && (
+              <button
+                type="button"
+                onClick={() => treat(id)}
+                className="mt-2 cursor-pointer rounded-full bg-pink px-3 py-1 text-xs font-extrabold shadow-cozy"
+              >
+                {t.bag.giveTreat}
+              </button>
+            )}
             {placeAt && (
               <button
                 type="button"

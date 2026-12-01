@@ -42,7 +42,7 @@ describe('nâng cấp bản lưu Phase 1', () => {
       settings: { language: 'vi', soundOn: false },
     }
     const s = normalizeSave(v1)!
-    expect(s.version).toBe(2)
+    expect(s.version).toBe(3)
     expect(s.cat.bondPoints).toBe(33)
     expect(s.coins).toBe(STARTING_COINS)
     expect(s.inventory.seed_tulip).toBeGreaterThan(0)

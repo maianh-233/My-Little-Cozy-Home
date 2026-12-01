@@ -22,12 +22,18 @@ export const PLACEMENT: Record<Location, Partial<Record<Mount, Box>>> = {
   garden: {
     floor: { left: 0, right: 1280, top: 395, bottom: 610 },
   },
+  kitchen: {
+    wall: { left: 20, right: 1260, top: 40, bottom: 250 },
+    floor: { left: 0, right: 1280, top: 500, bottom: 610 },
+    rug: { left: 60, right: 1220, top: 530, bottom: 620 },
+  },
 }
 
 /** Loại đồ nào được đặt ở đâu. */
 export const LOCATION_CATEGORY: Record<Location, PlaceableItem['category']> = {
   home: 'furniture',
   garden: 'garden',
+  kitchen: 'furniture',
 }
 
 const DEFAULT_SPOT: Record<Mount, { x: number; y: number }> = {
@@ -52,7 +58,12 @@ export function clampPlacement(location: Location, item: PlaceableItem, x: numbe
 }
 
 export function defaultSpot(location: Location, item: PlaceableItem): { x: number; y: number } {
-  const spot = location === 'garden' ? { x: 640, y: 520 } : DEFAULT_SPOT[item.mount]
+  const spot =
+    location === 'garden'
+      ? { x: 640, y: 520 }
+      : location === 'kitchen' && item.mount === 'wall'
+        ? { x: 1100, y: 140 }
+        : DEFAULT_SPOT[item.mount]
   return clampPlacement(location, item, spot.x, spot.y)
 }
 

@@ -45,6 +45,15 @@ export const LAYOUTS: Record<Location, SceneLayout> = {
       spawn: { x: 150, y: 470 },
     },
   },
+  kitchen: {
+    floor: { left: 150, right: 1150, top: 515, bottom: 595 },
+    spots: {
+      bed: { x: 200, y: 565 },
+      bowl: { x: 1120, y: 590 },
+      yarnStart: { x: 700, y: 585 },
+      spawn: { x: 640, y: 560 },
+    },
+  },
 }
 
-export const SCENE_KEY: Record<Location, string> = { home: 'Home', garden: 'Garden' }
+export const SCENE_KEY: Record<Location, string> = { home: 'Home', garden: 'Garden', kitchen: 'Kitchen' }

@@ -11,6 +11,7 @@ import { useGameStore } from '../../stores/gameStore'
 import { gameBus } from '../../utils/eventBus'
 import { welcomeLine } from '../../features/cat/catDialogues'
 import type { Location, SaveData } from '../../types/game'
+import { placedOf } from '../../features/home/decorLogic'
 
 /** Quãng đường rê chuột trên mèo (px) để tính là một lần vuốt ve. */
 const RUB_DISTANCE = 240
@@ -102,14 +103,14 @@ export abstract class LivingScene extends Phaser.Scene {
 
   private subscribeStore(): void {
     const s = store()
-    const placedOf = (save: SaveData | null) => (this.location === 'home' ? save?.home.placed : save?.garden.placed) ?? []
-    this.placed.sync(placedOf(s.save), s.decorMode, s.selectedUid)
+    const placed = (save: SaveData | null) => (save ? placedOf(save, this.location) : [])
+    this.placed.sync(placed(s.save), s.decorMode, s.selectedUid)
     void this.applyOutfit()
 
     this.cleanups.push(
       useGameStore.subscribe((now, prev) => {
-        if (placedOf(now.save) !== placedOf(prev.save) || now.decorMode !== prev.decorMode || now.selectedUid !== prev.selectedUid) {
-          this.placed.sync(placedOf(now.save), now.decorMode, now.selectedUid)
+        if (placed(now.save) !== placed(prev.save) || now.decorMode !== prev.decorMode || now.selectedUid !== prev.selectedUid) {
+          this.placed.sync(placed(now.save), now.decorMode, now.selectedUid)
         }
         if (now.save?.outfit !== prev.save?.outfit) void this.applyOutfit()
         if (now.location !== prev.location && now.location !== this.location) this.leaveTo(now.location)
