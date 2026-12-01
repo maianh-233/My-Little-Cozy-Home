@@ -20,6 +20,7 @@ import { PhotoMode } from '../photo/PhotoMode'
 import { useGameStore } from '../../stores/gameStore'
 import { saveNow } from '../../services/autosave'
 import { gameBus } from '../../utils/eventBus'
+import { PHONE_PORTRAIT, TOUCH, useMediaQuery } from '../../hooks/useMediaQuery'
 import { t } from '../../i18n'
 
 const HINT_MS = 9000
@@ -32,6 +33,8 @@ export function GameScreen() {
   const panel = useGameStore((s) => s.panel)
   const photoMode = useGameStore((s) => s.photoMode)
   const saved = useSavedFlash()
+  const portrait = useMediaQuery(PHONE_PORTRAIT)
+  const touch = useMediaQuery(TOUCH)
 
   useEffect(() => gameBus.on('ready', () => setReady(true)), [])
 
@@ -59,7 +62,7 @@ export function GameScreen() {
       {ready && photoMode && <PhotoMode />}
 
       {ready && !photoMode && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-4">
+        <div className="safe-pad pointer-events-none absolute inset-0 flex flex-col justify-between">
           <div className="flex items-start justify-between gap-3">
             <StatusPanel />
             <div className="flex flex-col items-end gap-2">
@@ -80,7 +83,7 @@ export function GameScreen() {
             </div>
             {showHints && !decorMode && (
               <ul className="hidden animate-pop-in space-y-1 text-center text-sm font-bold text-cocoa md:block">
-                <li className="rounded-full bg-white/80 px-4 py-1 shadow-cozy">✨ {t.hints.pet}</li>
+                <li className="rounded-full bg-white/80 px-4 py-1 shadow-cozy">✨ {touch ? t.hints.petTouch : t.hints.pet}</li>
                 <li className="rounded-full bg-white/80 px-4 py-1 shadow-cozy">🧶 {t.hints.yarn}</li>
               </ul>
             )}
@@ -94,6 +97,11 @@ export function GameScreen() {
               <DecorPanel />
             ) : (
               <>
+                {portrait && showHints && (
+                  <p className="animate-pop-in rounded-full bg-white/85 px-4 py-1 text-center text-xs font-bold shadow-cozy">
+                    📱↻ {t.menu.rotate}
+                  </p>
+                )}
                 <div className="md:hidden short:hidden">
                   <ActivityPill />
                 </div>

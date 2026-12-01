@@ -152,11 +152,11 @@ export function YarnGame() {
   return (
     <Modal title={`🧶 ${t.yarn.title}`} onClose={closePanel} size="lg">
       <div className="flex flex-col items-center gap-3">
-        <div className="flex w-full max-w-[480px] justify-between font-extrabold">
+        <div className="flex w-full justify-between font-extrabold" style={{ maxWidth: 'min(480px, calc((100dvh - 12rem) * 1.5))' }}>
           <span>{t.yarn.score(score)}</span>
           <span>{t.yarn.time(timeLeft)}</span>
         </div>
-        <div className="relative w-full max-w-[480px]">
+        <div className="relative w-full" style={{ maxWidth: 'min(480px, calc((100dvh - 12rem) * 1.5))' }}>
           <canvas
             ref={canvasRef}
             width={W}

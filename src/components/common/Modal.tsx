@@ -35,7 +35,7 @@ export function Modal({ title, onClose, children, aside, size = 'lg' }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`flex max-h-[90vh] w-full animate-pop-in flex-col overflow-hidden rounded-[2rem] bg-cream shadow-cozy ring-4 ring-white ${size === 'lg' ? 'max-w-3xl' : 'max-w-md'}`}
+        className={`flex max-h-[90dvh] w-full animate-pop-in flex-col overflow-hidden rounded-[2rem] bg-cream shadow-cozy ring-4 ring-white ${size === 'lg' ? 'max-w-3xl' : 'max-w-md'}`}
       >
         <header className="flex items-center gap-3 border-b-2 border-beige px-5 py-3">
           <h2 id={titleId} className="flex-1 text-xl font-extrabold text-pink-deep">

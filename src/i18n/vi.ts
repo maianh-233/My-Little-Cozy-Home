@@ -42,6 +42,7 @@ export const vi = {
   hints: {
     pet: 'Bấm vào bé mèo hoặc rê chuột qua lại để vuốt ve',
     yarn: 'Kéo và thả cuộn len để ném cho mèo',
+    petTouch: 'Chạm vào bé mèo hoặc vuốt qua lại để vuốt ve',
   },
 
   menu: {
@@ -58,6 +59,8 @@ export const vi = {
     bag: 'Túi đồ',
     wardrobe: 'Tủ đồ',
     decor: 'Trang trí',
+    more: 'Thêm',
+    rotate: 'Xoay ngang điện thoại để ngắm nhà rõ hơn nhé ♡',
   },
 
   coins: 'Xu hoa',
@@ -196,7 +199,7 @@ export const vi = {
   yarn: {
     title: 'Bắt len',
     start: 'Bắt đầu',
-    hint: 'Di chuột hoặc dùng phím ← → để hứng len',
+    hint: 'Di chuột, kéo ngón tay hoặc dùng phím ← → để hứng len',
     score: (n: number) => `Đã bắt: ${n} 🧶`,
     time: (s: number) => `⏱ ${s}s`,
     result: (n: number, coins: number) => `Bắt được ${n} cuộn len! +${coins} xu hoa`,

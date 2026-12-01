@@ -18,7 +18,7 @@ export function StatusPanel() {
   const bond = bondLevel(cat.bondPoints)
 
   return (
-    <section className="pointer-events-auto w-56 origin-top-left short:scale-75 rounded-3xl bg-cream/90 p-3.5 shadow-cozy ring-2 ring-white backdrop-blur sm:w-64">
+    <section className="pointer-events-auto w-48 origin-top-left short:scale-75 rounded-3xl bg-cream/90 p-3 sm:p-3.5 shadow-cozy ring-2 ring-white backdrop-blur sm:w-64">
       <header className="flex items-baseline justify-between gap-2">
         <h2 className="truncate text-xl font-extrabold text-pink-deep">🐱 {cat.name}</h2>
         <span className="shrink-0 rounded-full bg-lavender px-2.5 py-0.5 text-xs font-extrabold">
@@ -72,7 +72,7 @@ function WeatherBadge() {
       title={weather === 'rain' ? t.weather.rainHint : t.weather[weather]}
     >
       <span aria-hidden>{WEATHER_ICON[weather]}</span>
-      <span className="text-xs">{t.weather[weather]}</span>
+      <span className="hidden text-xs whitespace-nowrap sm:inline">{t.weather[weather]}</span>
     </p>
   )
 }

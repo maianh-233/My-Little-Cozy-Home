@@ -80,8 +80,8 @@ export function FishingGame() {
 
   return (
     <Modal title={`🎣 ${t.fishing.title}`} onClose={closePanel} size="md">
-      <div className="flex flex-col items-center gap-4">
-        <div className="relative h-56 w-full overflow-hidden rounded-[2rem] bg-gradient-to-b from-sky-100 to-[#d4efc4] ring-4 ring-white shadow-cozy">
+      <div className="flex flex-col items-center gap-4 short:gap-2">
+        <div className="relative h-56 w-full overflow-hidden short:h-36 rounded-[2rem] bg-gradient-to-b from-sky-100 to-[#d4efc4] ring-4 ring-white shadow-cozy">
           <div className="absolute inset-x-6 bottom-6 top-20 rounded-[50%] bg-[#9fd0ea] ring-4 ring-[#7fbedd]" />
           <div className="absolute inset-x-16 bottom-14 top-28 rounded-[50%] border-2 border-white/60" />
           <span className="absolute left-4 top-6 text-3xl" aria-hidden>

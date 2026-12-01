@@ -63,6 +63,14 @@ body {
   user-select: none;
 }
 
+/* Chừa chỗ cho tai thỏ / thanh điều hướng của điện thoại. */
+.safe-pad {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+}
+
 /* Canvas của Phaser không được kéo thả hay bị chọn. */
 canvas {
   display: block;

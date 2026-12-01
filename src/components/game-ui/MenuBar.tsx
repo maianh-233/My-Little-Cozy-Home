@@ -1,5 +1,7 @@
+import { useEffect, useRef, useState } from 'react'
 import { useGameStore, type Panel } from '../../stores/gameStore'
 import type { Location } from '../../types/game'
+import { useMediaQuery, WIDE_HUD } from '../../hooks/useMediaQuery'
 import { t } from '../../i18n'
 
 const PLACES: { loc: Location; icon: string; label: string }[] = [
@@ -8,7 +10,18 @@ const PLACES: { loc: Location; icon: string; label: string }[] = [
   { loc: 'kitchen', icon: '🍰', label: t.menu.kitchen },
 ]
 
-/** Góc trên bên phải: chọn nơi (Nhà / Vườn / Bếp) và các nút chức năng. */
+interface Tool {
+  icon: string
+  label: string
+  color: string
+  onClick: () => void
+  pressed?: boolean
+}
+
+/**
+ * Góc trên bên phải: chọn nơi (Nhà / Vườn / Bếp) và các nút chức năng.
+ * Màn hình nhỏ: các nút chức năng được gom vào nút "Thêm" để không tràn màn hình.
+ */
 export function MenuBar() {
   const location = useGameStore((s) => s.location)
   const decorMode = useGameStore((s) => s.decorMode)
@@ -16,11 +29,23 @@ export function MenuBar() {
   const setDecorMode = useGameStore((s) => s.setDecorMode)
   const setPhotoMode = useGameStore((s) => s.setPhotoMode)
   const openPanel = useGameStore((s) => s.openPanel)
+  const wide = useMediaQuery(WIDE_HUD)
+  const [open, setOpen] = useState(false)
 
-  const open = (p: Panel) => () => openPanel(p)
+  const panel = (p: Panel) => () => openPanel(p)
+  const tools: Tool[] = [
+    { icon: '🛍️', label: t.menu.shop, color: 'bg-butter', onClick: panel('shop') },
+    { icon: '🎒', label: t.menu.bag, color: 'bg-peach', onClick: panel('bag') },
+    { icon: '🎀', label: t.menu.wardrobe, color: 'bg-pink', onClick: panel('wardrobe') },
+    { icon: '🛋️', label: t.menu.decor, color: 'bg-lavender', onClick: () => setDecorMode(!decorMode), pressed: decorMode },
+    { icon: '🎮', label: t.menu.games, color: 'bg-mint', onClick: panel('games') },
+    { icon: '📷', label: t.menu.photo, color: 'bg-white', onClick: () => setPhotoMode(true) },
+    { icon: '📔', label: t.menu.album, color: 'bg-butter', onClick: panel('album') },
+    { icon: '⚙️', label: t.menu.settings, color: 'bg-white', onClick: panel('settings') },
+  ]
 
   return (
-    <div className="pointer-events-auto flex flex-wrap items-start justify-end gap-2">
+    <div className="pointer-events-auto relative z-20 flex flex-wrap items-start justify-end gap-2">
       <nav aria-label="Nơi" className="flex gap-1 rounded-full bg-cream/90 p-1.5 shadow-cozy ring-2 ring-white backdrop-blur">
         {PLACES.map((p) => (
           <MenuButton
@@ -32,18 +57,60 @@ export function MenuBar() {
             pressed={location === p.loc}
           />
         ))}
+        {!wide && (
+          <MenuButton icon={open ? '✕' : '☰'} label={t.menu.more} onClick={() => setOpen(!open)} color="bg-lavender" expanded={open} />
+        )}
       </nav>
-      <nav aria-label="Chức năng" className="flex gap-1 rounded-full bg-cream/90 p-1.5 shadow-cozy ring-2 ring-white backdrop-blur">
-        <MenuButton icon="🛍️" label={t.menu.shop} onClick={open('shop')} color="bg-butter" />
-        <MenuButton icon="🎒" label={t.menu.bag} onClick={open('bag')} color="bg-peach" />
-        <MenuButton icon="🎀" label={t.menu.wardrobe} onClick={open('wardrobe')} color="bg-pink" />
-        <MenuButton icon="🛋️" label={t.menu.decor} onClick={() => setDecorMode(!decorMode)} color="bg-lavender" pressed={decorMode} />
-        <MenuButton icon="🎮" label={t.menu.games} onClick={open('games')} color="bg-mint" />
-        <MenuButton icon="📷" label={t.menu.photo} onClick={() => setPhotoMode(true)} color="bg-white" />
-        <MenuButton icon="📔" label={t.menu.album} onClick={open('album')} color="bg-butter" />
-        <MenuButton icon="⚙️" label={t.menu.settings} onClick={open('settings')} color="bg-white" />
-      </nav>
+      {wide ? (
+        <nav aria-label="Chức năng" className="flex gap-1 rounded-full bg-cream/90 p-1.5 shadow-cozy ring-2 ring-white backdrop-blur">
+          {tools.map((tool) => (
+            <MenuButton key={tool.label} {...tool} />
+          ))}
+        </nav>
+      ) : (
+        open && <ToolGrid tools={tools} onClose={() => setOpen(false)} />
+      )}
     </div>
+  )
+}
+
+/** Lưới nút chức năng (có nhãn) cho màn hình nhỏ. */
+function ToolGrid({ tools, onClose }: { tools: Tool[]; onClose: () => void }) {
+  const ref = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Element | null
+      if (ref.current?.contains(target) || target?.closest('[aria-label="Nơi"]')) return
+      onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown)
+    }
+  }, [onClose])
+
+  return (
+    <nav
+      ref={ref}
+      aria-label="Chức năng"
+      className="grid w-full max-w-[18rem] origin-top-right animate-pop-in grid-cols-4 gap-x-1 gap-y-2 rounded-3xl bg-cream/95 p-2.5 shadow-cozy ring-2 ring-white backdrop-blur"
+    >
+      {tools.map((tool) => (
+        <MenuButton
+          key={tool.label}
+          {...tool}
+          showLabel
+          onClick={() => {
+            tool.onClick()
+            onClose()
+          }}
+        />
+      ))}
+    </nav>
   )
 }
 
@@ -53,12 +120,16 @@ function MenuButton({
   onClick,
   color,
   pressed,
+  expanded,
+  showLabel,
 }: {
   icon: string
   label: string
   onClick: () => void
   color: string
   pressed?: boolean
+  expanded?: boolean
+  showLabel?: boolean
 }) {
   return (
     <button
@@ -67,7 +138,8 @@ function MenuButton({
       title={label}
       aria-label={label}
       aria-pressed={pressed}
-      className="group flex w-11 cursor-pointer flex-col items-center transition hover:-translate-y-0.5 active:translate-y-0.5 focus-visible:outline-3 focus-visible:outline-lavender-deep sm:w-12 xl:w-14"
+      aria-expanded={expanded}
+      className={`group flex ${showLabel ? 'w-full' : 'w-11 sm:w-12 xl:w-14'} cursor-pointer flex-col items-center transition hover:-translate-y-0.5 active:translate-y-0.5 focus-visible:outline-3 focus-visible:outline-lavender-deep`}
     >
       <span
         className={`grid size-9 place-items-center rounded-full text-lg shadow-cozy ring-2 transition sm:size-10 ${color} ${
@@ -77,7 +149,7 @@ function MenuButton({
       >
         {icon}
       </span>
-      <span className="mt-0.5 hidden text-[10px] font-extrabold xl:block">{label}</span>
+      <span className={`mt-0.5 text-[10px] leading-tight font-extrabold whitespace-nowrap ${showLabel ? 'block' : 'hidden xl:block'}`}>{label}</span>
     </button>
   )
 }
