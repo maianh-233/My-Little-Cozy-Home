@@ -1,0 +1,13 @@
+{
+  "name": "My Little Cozy Home",
+  "short_name": "Cozy Home",
+  "description": "Một thế giới nhỏ dễ thương: chăm mèo, trồng hoa, làm bánh và trang trí nhà.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#fbe4ea",
+  "theme_color": "#fbe4ea",
+  "icons": [{ "src": "favicon/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
