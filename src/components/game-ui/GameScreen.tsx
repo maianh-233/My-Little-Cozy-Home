@@ -11,6 +11,7 @@ import { useGameStore } from '../../stores/gameStore'
 import { saveNow } from '../../services/autosave'
 import { gameBus } from '../../utils/eventBus'
 import { PHONE_PORTRAIT, TOUCH, useMediaQuery } from '../../hooks/useMediaQuery'
+import { festivalAt, FESTIVAL_ICON, type FestivalId } from '../../features/seasons/seasons'
 import { t } from '../../i18n'
 
 // Các hộp thoại chỉ được tải khi mở lần đầu, để vào game nhanh hơn.
@@ -25,9 +26,13 @@ const FishingGame = lazy(() => import('../games/FishingGame').then((m) => ({ def
 const YarnGame = lazy(() => import('../games/YarnGame').then((m) => ({ default: m.YarnGame })))
 const FlowerGame = lazy(() => import('../games/FlowerGame').then((m) => ({ default: m.FlowerGame })))
 const AlbumModal = lazy(() => import('../album/AlbumModal').then((m) => ({ default: m.AlbumModal })))
+const BondModal = lazy(() => import('../dialogs/BondModal').then((m) => ({ default: m.BondModal })))
 const PhotoMode = lazy(() => import('../photo/PhotoMode').then((m) => ({ default: m.PhotoMode })))
 
 const HINT_MS = 9000
+
+/** Mùa lễ đã chào trong phiên chơi này (chỉ chào một lần). */
+let greetedFestival: FestivalId | null = null
 
 export function GameScreen() {
   const [ready, setReady] = useState(false)
@@ -46,6 +51,24 @@ export function GameScreen() {
   useEffect(() => {
     if (!ready) return
     const id = setTimeout(() => setShowHints(false), HINT_MS)
+    return () => clearTimeout(id)
+  }, [ready])
+
+  // Quà mèo tha về mỗi ngày (thân thiết cấp 8).
+  useEffect(() => {
+    if (!ready) return
+    const id = setTimeout(() => useGameStore.getState().claimDailyGift(), 3200)
+    return () => clearTimeout(id)
+  }, [ready])
+
+  // Chào mùa lễ (Noel, Tết, Trung thu) khi vào game.
+  useEffect(() => {
+    const festival = festivalAt(new Date())
+    if (!ready || !festival || greetedFestival === festival) return
+    const id = setTimeout(() => {
+      greetedFestival = festival
+      useGameStore.getState().toast(`${FESTIVAL_ICON[festival]} ${t.seasons.arrived(t.seasons.festival[festival])}`, 'success')
+    }, 2200)
     return () => clearTimeout(id)
   }, [ready])
 
@@ -136,6 +159,7 @@ export function GameScreen() {
         {panel === 'flowers' && <FlowerGame />}
         {panel === 'album' && <AlbumModal />}
         {panel === 'settings' && <SettingsModal onExit={exit} />}
+        {panel === 'bond' && <BondModal />}
       </Suspense>
     </main>
   )

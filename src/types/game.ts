@@ -8,11 +8,17 @@ export interface CatStats {
   energy: number
 }
 
+/** Màu lông mèo, chọn khi đặt tên (đổi lại được ở Tủ đồ). */
+export type CoatId = 'ginger' | 'cream' | 'tabby' | 'choco' | 'smoky'
+
 export interface CatProfile {
   name: string
+  coat: CoatId
   stats: CatStats
   /** Điểm thân thiết tích lũy, không bao giờ giảm. */
   bondPoints: number
+  /** Ngày (YYYY-MM-DD) mèo đã tặng quà mỗi ngày gần nhất. */
+  giftDay?: string
 }
 
 export interface PlayerStats {
@@ -121,6 +127,7 @@ export interface SaveData {
 /** Hoạt động hiện tại của mèo, do Phaser cập nhật để React hiển thị. */
 export type CatActivity =
   | 'idle'
+  | 'trick'
   | 'walking'
   | 'sitting'
   | 'sleeping'
@@ -130,4 +137,4 @@ export type CatActivity =
   | 'talking'
 
 /** Lệnh từ giao diện React gửi vào thế giới game. */
-export type CatCommand = 'feed' | 'play' | 'pet' | 'talk' | 'treat'
+export type CatCommand = 'feed' | 'play' | 'pet' | 'talk' | 'treat' | 'trick'

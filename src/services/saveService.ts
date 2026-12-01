@@ -1,6 +1,7 @@
 import { createStore, del, get, set } from 'idb-keyval'
-import type { Journal, Location, PhotoMeta, PlacedItem, Plot, SaveData, Sticker } from '../types/game'
+import type { CoatId, Journal, Location, PhotoMeta, PlacedItem, Plot, SaveData, Sticker } from '../types/game'
 import { clamp } from '../features/cat/catLogic'
+import { DEFAULT_COAT, isCoat } from '../features/cat/coats'
 import { DEFAULT_FLOOR, DEFAULT_WALLPAPER, getItem, isCrop, isPlaceable, isUnique } from '../features/catalog/items'
 import { canPlace, clampPlacement, defaultGardenPlaced, defaultHomePlaced } from '../features/home/placement'
 import { emptyPlot, PLOT_COUNT, READY_STAGE } from '../features/garden/gardenLogic'
@@ -35,13 +36,14 @@ const mergeCounts = (a: Record<string, number>, b: Record<string, number>) => {
   return out
 }
 
-export function createNewSave(catName: string, now = Date.now()): SaveData {
+export function createNewSave(catName: string, now = Date.now(), coat: CoatId = DEFAULT_COAT): SaveData {
   return {
     version: 3,
     createdAt: now,
     lastPlayedAt: now,
     cat: {
       name: catName.trim() || 'Mochi',
+      coat,
       stats: { fullness: 70, mood: 75, energy: 80 },
       bondPoints: 0,
     },
@@ -200,12 +202,14 @@ export function normalizeSave(raw: unknown): SaveData | null {
     lastPlayedAt: num(raw.lastPlayedAt, base.lastPlayedAt),
     cat: {
       name: base.cat.name.slice(0, 20),
+      coat: isCoat(cat.coat) ? cat.coat : DEFAULT_COAT,
       stats: {
         fullness: clamp(num(stats.fullness, base.cat.stats.fullness)),
         mood: clamp(num(stats.mood, base.cat.stats.mood)),
         energy: clamp(num(stats.energy, base.cat.stats.energy)),
       },
       bondPoints: Math.max(0, num(cat.bondPoints, 0)),
+      ...(typeof cat.giftDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cat.giftDay) ? { giftDay: cat.giftDay } : {}),
     },
     stats: {
       pets: Math.max(0, num(player.pets, 0)),

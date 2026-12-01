@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { CatActivity, GameSettings, Location, Outfit, SaveData, Sticker } from '../types/game'
+import type { CatActivity, CoatId, GameSettings, Location, Outfit, SaveData, Sticker } from '../types/game'
 import { applyAction, bondLevel, tickStats, type CatAction } from '../features/cat/catLogic'
 import { createNewSave } from '../services/saveService'
 import type { FailReason, Result } from '../features/result'
@@ -13,6 +13,9 @@ import { deletePhoto } from '../services/photoStore'
 import { weatherAt } from '../features/weather/weather'
 import { equip, flipItem, moveItem, placeFromInventory, setSurface, storeItem } from '../features/home/decorLogic'
 import { t } from '../i18n'
+import { dailyGift, grantBondItems } from '../features/cat/bondRewards'
+import { getItem } from '../features/catalog/items'
+import { describeReward, newlyUnlocked } from '../features/cat/bondRewardText'
 
 export type Screen = 'loading' | 'title' | 'playing'
 export type ActionResult = 'ok' | 'cooldown' | 'no-save'
@@ -25,6 +28,7 @@ export type Panel =
   | 'games'
   | 'album'
   | 'settings'
+  | 'bond'
   | 'fishing'
   | 'yarn'
   | 'flowers'
@@ -74,7 +78,10 @@ interface GameState {
   tour: boolean
 
   setExistingSave: (save: SaveData | null) => void
-  startNewGame: (catName: string) => void
+  startNewGame: (catName: string, coat?: CoatId) => void
+  setCoat: (coat: CoatId) => void
+  /** Quà mèo tha về mỗi ngày (thân thiết cấp 8). Trả về id món quà nếu có. */
+  claimDailyGift: (now?: Date) => string | null
   continueGame: () => void
   backToTitle: () => void
   /** Đã khôi phục từ file: về màn hình chính, sẵn sàng "Về với ..." bản vừa nhập. */
@@ -151,6 +158,12 @@ const UI_RESET = {
 }
 
 export const useGameStore = create<GameState>()((set, get) => {
+  /** Báo lên cấp thân thiết kèm những phần thưởng vừa mở. */
+  function announceLevelUp(cat: string, from: number, to: number, coins: number): void {
+    get().toast(t.toast.levelUp(cat, to, coins), 'success')
+    for (const r of newlyUnlocked(from, to)) get().toast(t.bond.unlocked(describeReward(r)), 'info')
+  }
+
   /** Áp dụng kết quả của một thao tác thuần, báo lỗi nếu có. */
   function commit<E>(result: Result<E>): result is Extract<Result<E>, { ok: true }> {
     if (!result.ok) {
@@ -182,9 +195,9 @@ export const useGameStore = create<GameState>()((set, get) => {
 
     setExistingSave: (existingSave) => set({ existingSave, screen: 'title' }),
 
-    startNewGame: (catName) =>
+    startNewGame: (catName, coat) =>
       set({
-        save: createNewSave(catName),
+        save: createNewSave(catName, Date.now(), coat),
         awayMs: 0,
         screen: 'playing',
         activity: 'idle',
@@ -199,7 +212,8 @@ export const useGameStore = create<GameState>()((set, get) => {
       const { existingSave } = get()
       if (!existingSave) return
       set({
-        save: existingSave,
+        // Người chơi đã thân với mèo từ trước khi có phần thưởng: nhận bù đồ độc quyền.
+        save: grantBondItems(existingSave),
         awayMs: Math.max(0, Date.now() - existingSave.lastPlayedAt),
         screen: 'playing',
         activity: 'idle',
@@ -249,11 +263,11 @@ export const useGameStore = create<GameState>()((set, get) => {
         stats: { ...save.stats, [counter]: save.stats[counter] + 1 },
       }
       set({
-        save: gift > 0 ? addMilestone(updated, `bond-${after}`, now) : updated,
+        save: gift > 0 ? grantBondItems(addMilestone(updated, `bond-${after}`, now)) : updated,
         lastRewardAt: { ...lastRewardAt, [action]: now },
         dirty: true,
       })
-      if (gift > 0) get().toast(t.toast.levelUp(save.cat.name, after, gift), 'success')
+      if (gift > 0) announceLevelUp(save.cat.name, before, after, gift)
       return 'ok'
     },
 
@@ -343,8 +357,8 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (!r || !commit(r)) return false
       if (r.levelUp) {
         const gift = r.levelUp * LEVEL_UP_COINS_PER_LEVEL
-        set((st) => (st.save ? { save: { ...st.save, coins: st.save.coins + gift } } : {}))
-        get().toast(t.toast.levelUp(r.save.cat.name, r.levelUp, gift), 'success')
+        set((st) => (st.save ? { save: grantBondItems({ ...st.save, coins: st.save.coins + gift }) } : {}))
+        announceLevelUp(r.save.cat.name, r.levelUp - 1, r.levelUp, gift)
       }
       return true
     },
@@ -387,6 +401,18 @@ export const useGameStore = create<GameState>()((set, get) => {
       set({ location, decorMode: false, selectedUid: null, panel: null, busy: false })
     },
     setDecorMode: (on) => set({ decorMode: on, selectedUid: null, panel: null }),
+    claimDailyGift: (now = new Date()) => {
+      const { save } = get()
+      const r = save ? dailyGift(save, now) : null
+      if (!r || !save) return null
+      set({ save: r.save, dirty: true })
+      get().toast(t.bond.gift(save.cat.name, getItem(r.itemId)?.name ?? r.itemId), 'success')
+      return r.itemId
+    },
+    setCoat: (coat) => {
+      const { save } = get()
+      if (save && save.cat.coat !== coat) set({ save: { ...save, cat: { ...save.cat, coat } }, dirty: true })
+    },
     setTour: (on) => set({ tour: on, panel: null, decorMode: false, selectedUid: null }),
     select: (uid) => set({ selectedUid: uid }),
     openPanel: (panel, opts) => set({ panel, shopTab: opts?.shopTab ?? null, seedPlot: opts?.seedPlot ?? null }),

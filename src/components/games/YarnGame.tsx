@@ -34,6 +34,7 @@ export function YarnGame() {
   const closePanel = useGameStore((s) => s.closePanel)
   const finishYarnGame = useGameStore((s) => s.finishYarnGame)
   const outfit = useGameStore((s) => s.save?.outfit)
+  const coat = useGameStore((s) => s.save?.cat.coat)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [phase, setPhase] = useState<Phase>('ready')
   const [score, setScore] = useState(0)
@@ -47,7 +48,7 @@ export function YarnGame() {
     const ctx = canvas.getContext('2d')!
     const yarn = loadImg(svgDataUri(PROP_TEXTURES.yarn))
     const sparkle = loadImg(svgDataUri(PROP_TEXTURES.sparkle))
-    const cat = loadImg(svgDataUri(catPortrait(outfit ?? { hat: null, neck: null }, 110)))
+    const cat = loadImg(svgDataUri(catPortrait(outfit ?? { hat: null, neck: null }, 110, coat)))
     let catX = W / 2
     let target = W / 2
     let points = 0
@@ -140,7 +141,7 @@ export function YarnGame() {
       window.removeEventListener('keydown', kd)
       window.removeEventListener('keyup', ku)
     }
-  }, [phase, finishYarnGame, outfit])
+  }, [phase, finishYarnGame, outfit, coat])
 
   const start = () => {
     setScore(0)

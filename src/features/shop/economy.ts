@@ -1,5 +1,5 @@
 import type { SaveData } from '../../types/game'
-import { getItem, isUnique, sellPrice } from '../catalog/items'
+import { getItem, isOnSale, isUnique, sellPrice } from '../catalog/items'
 import { addInventory, fail, type Result } from '../result'
 
 /** Mỗi lần lên một cấp thân thiết, mèo "tặng" bạn chừng này xu nhân với cấp mới. */
@@ -9,9 +9,9 @@ export function isOwned(save: SaveData, id: string): boolean {
   return save.owned.includes(id)
 }
 
-export function buy(save: SaveData, id: string, qty = 1): Result {
+export function buy(save: SaveData, id: string, qty = 1, now: Date = new Date()): Result {
   const item = getItem(id)
-  if (!item || item.price <= 0 || qty < 1) return fail('not-for-sale')
+  if (!item || !isOnSale(item, now) || qty < 1) return fail('not-for-sale')
   if (isUnique(item)) {
     if (isOwned(save, id)) return fail('already-owned')
     if (save.coins < item.price) return fail('not-enough-coins')

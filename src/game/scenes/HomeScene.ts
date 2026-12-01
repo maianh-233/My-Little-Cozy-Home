@@ -3,6 +3,7 @@ import { LivingScene } from './LivingScene'
 import { sunMotes, windowPetals } from '../interactions/effects'
 import { floorSvg, FLOOR_TOP, HOME_WINDOW, wallpaperSvg } from '../art/roomArt'
 import { WeatherLayer } from '../systems/WeatherLayer'
+import { AmbienceLayer } from '../systems/AmbienceLayer'
 import { loadSvgTextures } from '../art/loadSvgTextures'
 import { RES } from '../config/constants'
 import type { SaveData } from '../../types/game'
@@ -29,6 +30,7 @@ export class HomeScene extends LivingScene {
     sunMotes(this)
     windowPetals(this)
     new WeatherLayer(this, 'window', HOME_WINDOW)
+    new AmbienceLayer(this, 'home', 'window', HOME_WINDOW)
     return this.floor
   }
 

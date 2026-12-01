@@ -1,6 +1,8 @@
 import { useGameStore } from '../../stores/gameStore'
 import { gameBus } from '../../utils/eventBus'
 import type { CatCommand } from '../../types/game'
+import { bondLevel } from '../../features/cat/catLogic'
+import { unlockedTricks } from '../../features/cat/bondRewards'
 import { t } from '../../i18n'
 
 const ACTIONS: { cmd: Exclude<CatCommand, 'treat'>; icon: string; color: string; needsFree: boolean }[] = [
@@ -8,6 +10,7 @@ const ACTIONS: { cmd: Exclude<CatCommand, 'treat'>; icon: string; color: string;
   { cmd: 'play', icon: '🧶', color: 'bg-pink', needsFree: true },
   { cmd: 'pet', icon: '🤚', color: 'bg-mint', needsFree: false },
   { cmd: 'talk', icon: '💬', color: 'bg-lavender', needsFree: true },
+  { cmd: 'trick', icon: '🎪', color: 'bg-peach', needsFree: true },
 ]
 
 /** Dòng cho biết mèo đang làm gì. */
@@ -28,16 +31,20 @@ export function ActivityPill() {
 export function ActionBar() {
   const busy = useGameStore((s) => s.busy)
 
+  // Nút "Làm trò" chỉ hiện khi mèo đã học được ít nhất một trò (thân thiết cấp 2).
+  const canTrick = useGameStore((s) => unlockedTricks(bondLevel(s.save?.cat.bondPoints ?? 0).level).length > 0)
+  const actions = canTrick ? ACTIONS : ACTIONS.filter((a) => a.cmd !== 'trick')
+
   return (
     <div className="pointer-events-none flex flex-col items-center gap-2">
-      <nav className="pointer-events-auto flex gap-2 rounded-full bg-cream/90 p-2 shadow-cozy ring-2 ring-white backdrop-blur sm:gap-3 short:flex-col short:gap-1 short:p-1.5">
-        {ACTIONS.map((a) => (
+      <nav className="pointer-events-auto flex gap-1.5 rounded-full bg-cream/90 p-2 shadow-cozy ring-2 ring-white backdrop-blur sm:gap-3 short:flex-col short:gap-1 short:p-1.5">
+        {actions.map((a) => (
           <button
             key={a.cmd}
             type="button"
             disabled={a.needsFree && busy}
             onClick={() => gameBus.emit('command', a.cmd)}
-            className={`group flex w-[4.5rem] cursor-pointer flex-col items-center rounded-full py-2 transition
+            className={`group flex w-16 cursor-pointer flex-col items-center rounded-full py-2 transition
               hover:-translate-y-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0
               focus-visible:outline-3 focus-visible:outline-lavender-deep sm:w-20 short:w-auto short:p-0.5`}
             title={t.actions[a.cmd]}

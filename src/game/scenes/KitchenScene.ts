@@ -3,6 +3,7 @@ import { LivingScene } from './LivingScene'
 import { KITCHEN_FLOOR_TOP, KITCHEN_WINDOW, OVEN_RECT } from '../art/kitchenArt'
 import { RES } from '../config/constants'
 import { WeatherLayer } from '../systems/WeatherLayer'
+import { AmbienceLayer } from '../systems/AmbienceLayer'
 import { useGameStore } from '../../stores/gameStore'
 import { sfx } from '../../services/audio'
 
@@ -17,6 +18,7 @@ export class KitchenScene extends LivingScene {
   protected buildBackground(): Phaser.GameObjects.Image {
     const bg = this.add.image(0, 0, 'kitchen_bg').setOrigin(0).setScale(1 / RES).setDepth(-1000)
     new WeatherLayer(this, 'window', KITCHEN_WINDOW)
+    new AmbienceLayer(this, 'kitchen', 'window', KITCHEN_WINDOW)
 
     // Lò nướng: bấm để mở danh sách công thức. Có ánh sáng ấm nhấp nháy để gợi ý.
     const ov = OVEN_RECT

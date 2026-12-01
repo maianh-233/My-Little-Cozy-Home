@@ -2,6 +2,7 @@
  * Danh mục mọi vật phẩm trong game.
  * Hình vẽ của từng món nằm ở src/game/art/itemArt.ts, dùng cùng id.
  */
+import { festivalAt, type FestivalId } from '../seasons/seasons'
 
 export type Category =
   | 'seed'
@@ -52,6 +53,8 @@ export interface PlaceableItem extends BaseItem {
 
 export interface UniqueItem extends BaseItem {
   category: 'wallpaper' | 'floor' | 'hat' | 'neck'
+  /** Đồ theo mùa lễ: chỉ bán trong mùa đó (năm nào cũng quay lại), mua rồi thì giữ mãi. */
+  season?: FestivalId
 }
 
 /** Nguyên liệu mua ở cửa hàng, cá câu được, món ăn nấu được. */
@@ -95,11 +98,12 @@ const place = (
   h: number,
 ): PlaceableItem => ({ id, name, category, mount, price, w, h })
 
-const unique = (id: string, name: string, category: UniqueItem['category'], price: number): UniqueItem => ({
+const unique = (id: string, name: string, category: UniqueItem['category'], price: number, season?: FestivalId): UniqueItem => ({
   id,
   name,
   category,
   price,
+  ...(season ? { season } : {}),
 })
 
 const goods = (
@@ -203,9 +207,16 @@ const LIST: ItemDef[] = [
   unique('hat_beret', 'Mũ nồi', 'hat', 120),
   unique('hat_strawberry', 'Mũ dâu tây', 'hat', 160),
   unique('hat_straw', 'Mũ cói', 'hat', 130),
+  unique('hat_santa', 'Mũ Noel', 'hat', 120, 'christmas'),
+  unique('hat_mai', 'Vòng hoa mai', 'hat', 140, 'tet'),
+  unique('hat_bunny', 'Tai thỏ ngọc', 'hat', 150, 'midautumn'),
   unique('neck_bowtie', 'Nơ cổ', 'neck', 70),
   unique('neck_scarf', 'Khăn quàng', 'neck', 110),
   unique('neck_bell', 'Vòng chuông', 'neck', 90),
+  // Đồ độc quyền: không bán, nhận được khi thân thiết với mèo (xem features/cat/bondRewards.ts).
+  unique('neck_heart', 'Vòng tim', 'neck', 0),
+  unique('hat_star', 'Kẹp sao', 'hat', 0),
+  unique('hat_crown', 'Vương miện', 'hat', 0),
 ]
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(LIST.map((i) => [i.id, i]))
@@ -227,6 +238,12 @@ export const isUnique = (i: ItemDef | undefined): i is UniqueItem =>
   i?.category === 'wallpaper' || i?.category === 'floor' || i?.category === 'hat' || i?.category === 'neck'
 
 export const itemsOf = (category: Category) => LIST.filter((i) => i.category === category)
+
+/** Đang bán ở cửa hàng: có giá, và nếu là đồ theo mùa thì phải đang đúng mùa lễ. */
+export function isOnSale(item: ItemDef | undefined, now: Date = new Date()): boolean {
+  if (!item || item.price <= 0) return false
+  return !('season' in item) || !item.season || festivalAt(now) === item.season
+}
 
 export const DEFAULT_WALLPAPER = 'wall_hearts'
 export const DEFAULT_FLOOR = 'floor_wood'

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGameStore } from '../../stores/gameStore'
 import { WEATHER_ICON, weatherAt } from '../../features/weather/weather'
+import { dayPhaseAt, PHASE_ICON } from '../../features/seasons/seasons'
 import { bondLevel } from '../../features/cat/catLogic'
 import { t } from '../../i18n'
 
@@ -14,6 +15,7 @@ const BARS = [
 export function StatusPanel() {
   const cat = useGameStore((s) => s.save?.cat)
   const coins = useGameStore((s) => s.save?.coins ?? 0)
+  const openPanel = useGameStore((s) => s.openPanel)
   if (!cat) return null
   const bond = bondLevel(cat.bondPoints)
 
@@ -26,15 +28,22 @@ export function StatusPanel() {
         </span>
       </header>
 
-      <div className="mt-2" title={`${t.stats.bond}: ${cat.bondPoints}`}>
+      {/* Bấm vào thanh thân thiết để xem phần thưởng từng cấp. */}
+      <button
+        type="button"
+        onClick={() => openPanel('bond')}
+        aria-label={t.bond.open}
+        className="mt-2 block w-full cursor-pointer rounded-xl text-left transition hover:bg-white/60 focus-visible:outline-3 focus-visible:outline-lavender-deep"
+        title={`${t.stats.bond}: ${cat.bondPoints} · ${t.bond.open}`}
+      >
         <div className="mb-1 flex items-center justify-between text-xs font-bold">
-          <span>💗 {t.stats.bond}</span>
+          <span>💗 {t.stats.bond} <span aria-hidden>›</span></span>
           <span className="text-cocoa-soft">
             {bond.next === null ? '♡ MAX' : `${cat.bondPoints - bond.current}/${bond.next - bond.current}`}
           </span>
         </div>
         <Bar value={bond.progress * 100} color="bg-pink-deep" label={t.stats.bond} />
-      </div>
+      </button>
 
       <ul className="mt-2.5 space-y-1.5">
         {BARS.map((b) => (
@@ -62,17 +71,24 @@ export function StatusPanel() {
 /** Thời tiết hiện tại, tự cập nhật. */
 function WeatherBadge() {
   const [weather, setWeather] = useState(() => weatherAt(Date.now()))
+  const [phase, setPhase] = useState(() => dayPhaseAt(new Date()))
+  // Ban đêm trời nắng thì gọi là "trời quang" (không có mặt trời).
+  const clearNight = weather === 'sunny' && phase === 'night'
   useEffect(() => {
-    const id = setInterval(() => setWeather(weatherAt(Date.now())), 10_000)
+    const id = setInterval(() => {
+      setWeather(weatherAt(Date.now()))
+      setPhase(dayPhaseAt(new Date()))
+    }, 10_000)
     return () => clearInterval(id)
   }, [])
   return (
     <p
       className="flex items-center gap-1 rounded-full bg-sky-100 px-3 py-1 text-sm font-extrabold"
-      title={weather === 'rain' ? t.weather.rainHint : t.weather[weather]}
+      title={`${t.seasons.phase[phase]} · ${weather === 'rain' ? t.weather.rainHint : t.weather[weather]}`}
     >
-      <span aria-hidden>{WEATHER_ICON[weather]}</span>
-      <span className="hidden text-xs whitespace-nowrap sm:inline">{t.weather[weather]}</span>
+      {phase !== 'day' && <span aria-hidden>{PHASE_ICON[phase]}</span>}
+      {!clearNight && <span aria-hidden>{WEATHER_ICON[weather]}</span>}
+      <span className="hidden text-xs whitespace-nowrap sm:inline">{clearNight ? t.weather.clearNight : t.weather[weather]}</span>
     </p>
   )
 }

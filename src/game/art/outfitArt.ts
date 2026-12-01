@@ -70,6 +70,65 @@ export function hatArt(id: string, cx: number, cy: number, r: number): string {
         flower(cx + r * 0.45, y - r * 0.12, r * 0.15, C.pink)
       )
     }
+    case 'hat_star': {
+      // Kẹp tóc ngôi sao bên tai phải.
+      const x = cx + r * 0.55
+      const y = cy - r * 0.82
+      const s = r * 0.3
+      const pts = Array.from({ length: 10 }, (_, i) => {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5
+        const rr = i % 2 === 0 ? s : s * 0.45
+        return `${x + Math.cos(a) * rr},${y + Math.sin(a) * rr}`
+      }).join(' ')
+      return `<polygon points="${pts}" fill="#ffd166" ${o()}/>` + `<circle cx="${x - s * 0.25}" cy="${y - s * 0.2}" r="${s * 0.14}" fill="#fff"/>`
+    }
+    case 'hat_crown': {
+      // Vương miện nhỏ đính tim, phần thưởng thân thiết cao nhất.
+      const y = cy - r * 0.78
+      const w = r * 0.62
+      const h = r * 0.5
+      return (
+        `<path d="M${cx - w} ${y} L${cx - w} ${y - h * 0.8} L${cx - w * 0.5} ${y - h * 0.35} L${cx} ${y - h} L${cx + w * 0.5} ${y - h * 0.35} L${cx + w} ${y - h * 0.8} L${cx + w} ${y} Z" fill="#ffd166" ${o()}/>` +
+        `<path d="M${cx - w} ${y - h * 0.12} H${cx + w}" stroke="#f2b84b" stroke-width="3"/>` +
+        `<path d="M${cx} ${y - h * 0.22} c-4 -6 -11 -2 -7 4 l7 6 l7 -6 c4 -6 -3 -10 -7 -4 Z" fill="${C.pinkDeep}" ${o(1.6)}/>` +
+        `<circle cx="${cx - w}" cy="${y - h * 0.82}" r="3" fill="${C.pink}" ${o(1.4)}/><circle cx="${cx + w}" cy="${y - h * 0.82}" r="3" fill="${C.pink}" ${o(1.4)}/><circle cx="${cx}" cy="${y - h}" r="3" fill="${C.pink}" ${o(1.4)}/>`
+      )
+    }
+    case 'hat_santa': {
+      // Mũ Noel nghiêng sang phải, chóp rủ xuống có quả bông.
+      const y = cy - r * 0.72
+      return (
+        `<path d="M${cx - r * 0.78} ${y} Q${cx - r * 0.5} ${cy - r * 1.55} ${cx + r * 0.35} ${cy - r * 1.45} Q${cx + r * 0.95} ${cy - r * 1.35} ${cx + r * 1.05} ${cy - r * 0.95} Q${cx + r * 0.7} ${cy - r * 1.05} ${cx + r * 0.72} ${y} Z" fill="#e8475f" ${o()}/>` +
+        `<path d="M${cx - r * 0.86} ${y + r * 0.02} Q${cx} ${y - r * 0.26} ${cx + r * 0.82} ${y + r * 0.02}" fill="none" stroke="${C.outline}" stroke-width="${r * 0.36 + 3}" stroke-linecap="round"/>` +
+        `<path d="M${cx - r * 0.86} ${y + r * 0.02} Q${cx} ${y - r * 0.26} ${cx + r * 0.82} ${y + r * 0.02}" fill="none" stroke="#ffffff" stroke-width="${r * 0.36}" stroke-linecap="round"/>` +
+        `<circle cx="${cx + r * 1.05}" cy="${cy - r * 0.9}" r="${r * 0.2}" fill="#ffffff" ${o()}/>`
+      )
+    }
+    case 'hat_mai': {
+      // Vòng hoa mai vàng ngày Tết.
+      const pts = [-155, -125, -95, -65, -35].map((deg) => {
+        const a = (deg * Math.PI) / 180
+        return [cx + Math.cos(a) * r * 0.98, cy + Math.sin(a) * r * 0.88]
+      })
+      return (
+        `<path d="M${pts[0]} Q${cx} ${cy - r * 1.25} ${pts[4]}" fill="none" stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"/>` +
+        pts.map(([x, y], i) => flower(x, y, r * (i % 2 ? 0.2 : 0.25), '#ffd84d')).join('')
+      )
+    }
+    case 'hat_bunny': {
+      // Tai thỏ ngọc Trung thu, hơi nghiêng ra hai bên.
+      const ear = (x: number, rot: number) =>
+        `<g transform="rotate(${rot} ${x} ${cy - r * 0.8})">` +
+        `<ellipse cx="${x}" cy="${cy - r * 1.18}" rx="${r * 0.2}" ry="${r * 0.42}" fill="#ffffff" ${o()}/>` +
+        `<ellipse cx="${x}" cy="${cy - r * 1.14}" rx="${r * 0.09}" ry="${r * 0.28}" fill="${C.pink}"/>` +
+        `</g>`
+      return (
+        ear(cx - r * 0.22, -14) +
+        ear(cx + r * 0.22, 14) +
+        `<path d="M${cx - r * 0.72} ${cy - r * 0.7} Q${cx} ${cy - r * 1.02} ${cx + r * 0.72} ${cy - r * 0.7}" fill="none" stroke="${C.outline}" stroke-width="${r * 0.14 + 3}" stroke-linecap="round"/>` +
+        `<path d="M${cx - r * 0.72} ${cy - r * 0.7} Q${cx} ${cy - r * 1.02} ${cx + r * 0.72} ${cy - r * 0.7}" fill="none" stroke="${C.lavender}" stroke-width="${r * 0.14}" stroke-linecap="round"/>`
+      )
+    }
     default:
       return ''
   }
@@ -93,6 +152,15 @@ export function neckArt(id: string, cx: number, cy: number, r: number): string {
         `<ellipse cx="${cx}" cy="${y}" rx="${r * 0.78}" ry="${r * 0.2}" fill="${C.mint}" ${o()}/>` +
         `<path d="M${cx - r * 0.5} ${y - 2} v5 M${cx - r * 0.2} ${y - 3} v6 M${cx + r * 0.1} ${y - 3} v6 M${cx + r * 0.4} ${y - 2} v5" stroke="${C.cream}" stroke-width="2.2"/>`
       )
+    case 'neck_heart': {
+      // Vòng cổ mặt trái tim, nhận ở cấp thân thiết 3.
+      const hy = y + r * 0.22
+      return (
+        `<path d="M${cx - r * 0.7} ${y - 3} Q${cx} ${y + r * 0.22} ${cx + r * 0.7} ${y - 3}" fill="none" stroke="${C.outline}" stroke-width="${r * 0.16 + 3}" stroke-linecap="round"/>` +
+        `<path d="M${cx - r * 0.7} ${y - 3} Q${cx} ${y + r * 0.22} ${cx + r * 0.7} ${y - 3}" fill="none" stroke="${C.lavender}" stroke-width="${r * 0.16}" stroke-linecap="round"/>` +
+        `<path d="M${cx} ${hy + r * 0.32} l-${r * 0.24} -${r * 0.24} a${r * 0.12} ${r * 0.12} 0 0 1 ${r * 0.24} -${r * 0.14} a${r * 0.12} ${r * 0.12} 0 0 1 ${r * 0.24} ${r * 0.14} Z" fill="${C.pinkDeep}" ${o(2)}/>`
+      )
+    }
     case 'neck_bell':
       return (
         `<path d="M${cx - r * 0.7} ${y - 3} Q${cx} ${y + r * 0.22} ${cx + r * 0.7} ${y - 3}" fill="none" stroke="${C.outline}" stroke-width="${r * 0.2 + 3}" stroke-linecap="round"/>` +

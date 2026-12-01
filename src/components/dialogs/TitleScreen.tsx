@@ -1,12 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useGameStore } from '../../stores/gameStore'
-import { CAT_FRAMES } from '../../game/art/catArt'
+import { catFrame, DEFAULT_COAT } from '../../game/art/catArt'
 import { svgDataUri } from '../../game/art/palette'
 import { CozyButton } from '../common/CozyButton'
+import { CoatPicker } from '../common/CoatPicker'
+import type { CoatId } from '../../types/game'
 import { ImportSaveButton } from './BackupControls'
 import { t } from '../../i18n'
 
-const CAT_IMG = svgDataUri(CAT_FRAMES.petted_0)
 const DECOR = ['🌷', '🌸', '✿', '♡', '🍓', '☁️', '🌼', '♡']
 
 type Step = 'menu' | 'confirm-new' | 'name'
@@ -17,10 +18,14 @@ export function TitleScreen() {
   const continueGame = useGameStore((s) => s.continueGame)
   const [step, setStep] = useState<Step>('menu')
   const [name, setName] = useState('')
+  const [coat, setCoat] = useState<CoatId>(DEFAULT_COAT)
+  // Đang đặt tên thì xem trước màu lông vừa chọn, còn lại hiện bé mèo đang có.
+  const shownCoat = step === 'name' ? coat : (existingSave?.cat.coat ?? DEFAULT_COAT)
+  const catImg = useMemo(() => svgDataUri(catFrame('petted_0', undefined, shownCoat)), [shownCoat])
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    startNewGame(name)
+    startNewGame(name, coat)
   }
 
   return (
@@ -43,7 +48,7 @@ export function TitleScreen() {
       {/* Màn hình thấp (điện thoại xoay ngang): chia 2 cột để không bị cắt mất nút. */}
       <section className="relative w-full max-w-md animate-pop-in rounded-[2.5rem] bg-cream/90 px-8 pb-8 pt-6 text-center shadow-cozy ring-4 ring-white backdrop-blur short:grid short:max-w-2xl short:grid-cols-2 short:items-center short:gap-6 short:px-6 short:py-5">
         <div>
-          <img src={CAT_IMG} alt="" className="mx-auto -mt-2 h-36 animate-float short:mt-0 short:h-24" draggable={false} />
+          <img src={catImg} alt="" className="mx-auto -mt-2 h-36 animate-float short:mt-0 short:h-24" draggable={false} />
           <h1 className="text-4xl font-extrabold tracking-tight text-pink-deep short:text-3xl">🌷 {t.title}</h1>
           <p className="mt-1 font-bold text-cocoa-soft">{t.subtitle}</p>
         </div>
@@ -93,8 +98,9 @@ export function TitleScreen() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t.namePlaceholder}
-                  className="w-64 rounded-full bg-white px-5 py-3 text-center text-lg font-bold text-cocoa ring-2 ring-pink outline-none placeholder:text-cocoa/30 focus:ring-4 focus:ring-pink-deep/60"
+                  className="w-64 rounded-full bg-white px-5 py-3 text-center text-lg font-bold text-cocoa ring-2 ring-pink outline-none placeholder:text-cocoa/30 focus:ring-4 focus:ring-pink-deep/60 short:py-2"
                 />
+                <CoatPicker value={coat} onChange={setCoat} />
                 <div className="flex gap-3">
                   <CozyButton variant="ghost" onClick={() => setStep('menu')}>
                     {t.back}

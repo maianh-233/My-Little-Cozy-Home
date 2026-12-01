@@ -8,6 +8,7 @@ interface Fly {
   img: Phaser.GameObjects.Image
   species: ButterflySpecies
   tween?: Phaser.Tweens.Tween
+  fade?: Phaser.Tweens.Tween
 }
 
 /**
@@ -75,17 +76,20 @@ export class Butterflies {
         f.species = pickButterfly()
         f.img.setTexture(f.species.texture)
         f.img.setPosition(out, Phaser.Math.Between(SKY.top, SKY.bottom))
-        f.img.setInteractive()
+        if (!this.hidden) f.img.setInteractive()
         this.scene.time.delayedCall(Phaser.Math.Between(2000, 5000), () => this.fly(f))
       },
     })
   }
 
-  /** Bướm trốn mưa. */
+  /** Bướm trốn mưa và đi ngủ ban đêm. */
   setHidden(hidden: boolean): void {
+    if (hidden === this.hidden) return
     this.hidden = hidden
     for (const f of this.list) {
-      this.scene.tweens.add({ targets: f.img, alpha: hidden ? 0 : 1, duration: 800 })
+      // Dừng lần ẩn/hiện trước, nếu không hai tween độ mờ sẽ giành nhau.
+      f.fade?.stop()
+      f.fade = this.scene.tweens.add({ targets: f.img, alpha: hidden ? 0 : 1, duration: 800 })
       if (hidden) f.img.disableInteractive()
       else f.img.setInteractive()
     }
