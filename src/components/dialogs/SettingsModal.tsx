@@ -8,6 +8,7 @@ export function SettingsModal({ onExit }: { onExit: () => void }) {
   const closePanel = useGameStore((s) => s.closePanel)
   const settings = useGameStore((s) => s.save?.settings)
   const setSettings = useGameStore((s) => s.setSettings)
+  const setTour = useGameStore((s) => s.setTour)
   if (!settings) return null
 
   return (
@@ -28,11 +29,14 @@ export function SettingsModal({ onExit }: { onExit: () => void }) {
         </div>
         <Slider label={`🎵 ${t.settings.music}`} value={settings.musicVolume} disabled={!settings.soundOn} onChange={(v) => setSettings({ musicVolume: v })} />
         <Slider label={`✨ ${t.settings.sfx}`} value={settings.sfxVolume} disabled={!settings.soundOn} onChange={(v) => setSettings({ sfxVolume: v })} />
-        <div className="border-t-2 border-beige pt-4 text-center">
-          <CozyButton variant="secondary" onClick={onExit}>
+        <div className="flex flex-col items-center gap-3 border-t-2 border-beige pt-4 text-center">
+          <CozyButton variant="secondary" className="w-64 text-base" onClick={() => setTour(true)}>
+            📖 {t.settings.tour}
+          </CozyButton>
+          <CozyButton variant="secondary" className="w-64 text-base" onClick={onExit}>
             🚪 {t.settings.exit}
           </CozyButton>
-          <p className="mt-4 text-xs font-bold text-cocoa-soft">{t.settings.about}</p>
+          <p className="mt-1 text-xs font-bold text-cocoa-soft">{t.settings.about}</p>
         </div>
       </div>
     </Modal>

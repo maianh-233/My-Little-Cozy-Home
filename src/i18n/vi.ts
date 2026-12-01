@@ -255,8 +255,52 @@ export const vi = {
     },
   },
 
+  places: {
+    home: { icon: '🏡', name: 'Ngôi nhà nhỏ', sub: 'Ấm áp và thơm mùi bánh' },
+    garden: { icon: '🌷', name: 'Khu vườn', sub: 'Gió nhẹ, hoa nở, bướm bay' },
+    kitchen: { icon: '🍰', name: 'Căn bếp', sub: 'Cùng làm gì đó ngon ngon nào' },
+  },
+
+  tour: {
+    next: 'Tiếp',
+    back: 'Quay lại',
+    skip: 'Bỏ qua',
+    done: 'Bắt đầu thôi ♡',
+    step: (i: number, n: number) => `${i}/${n}`,
+    steps: [
+      {
+        icon: '🐱',
+        title: () => 'Chào mừng về nhà!',
+        text: (name: string) => `Đây là ${name}, bé mèo của bạn. Ở đây không có nhiệm vụ hay áp lực gì cả — cứ thong thả nhé.`,
+      },
+      {
+        icon: '🐟',
+        title: () => 'Chăm sóc bé mèo',
+        text: (name: string) =>
+          `Thanh dưới cùng giúp bạn cho ăn, chơi len, vuốt ve và trò chuyện với ${name}. Bạn cũng có thể bấm thẳng vào bé mèo hoặc ném cuộn len.`,
+      },
+      {
+        icon: '🌷',
+        title: () => 'Nhà · Vườn · Bếp',
+        text: () => 'Các nút ở góc trên bên phải đưa bạn ra vườn trồng hoa, hoặc vào bếp làm bánh.',
+      },
+      {
+        icon: '🌼',
+        title: () => 'Xu hoa & mua sắm',
+        text: () => 'Thu hoạch, bán đồ và chơi mini-game để có xu hoa. Dùng xu để mua hạt giống, nội thất và trang phục ở Cửa hàng.',
+      },
+      {
+        icon: '💾',
+        title: () => 'Game tự động lưu',
+        text: () => 'Mọi thứ được lưu ngay trên trình duyệt này. Khi bạn quay lại, bé mèo vẫn đang chờ ♡',
+      },
+    ],
+    moreHint: 'Trên màn hình nhỏ, các chức năng nằm trong nút ☰ Thêm.',
+  },
+
   settings: {
     title: 'Cài đặt',
+    tour: 'Xem lại hướng dẫn',
     sound: 'Âm thanh',
     music: 'Nhạc nền',
     sfx: 'Hiệu ứng',

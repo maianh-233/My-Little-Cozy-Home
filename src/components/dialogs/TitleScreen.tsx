@@ -39,67 +39,72 @@ export function TitleScreen() {
         </span>
       ))}
 
-      <section className="relative w-full max-w-md animate-pop-in rounded-[2.5rem] bg-cream/90 px-8 pb-8 pt-6 text-center shadow-cozy ring-4 ring-white backdrop-blur">
-        <img src={CAT_IMG} alt="" className="mx-auto -mt-2 h-36 animate-float" draggable={false} />
-        <h1 className="text-4xl font-extrabold tracking-tight text-pink-deep">🌷 {t.title}</h1>
-        <p className="mt-1 font-bold text-cocoa-soft">{t.subtitle}</p>
-
-        <div className="mt-7 flex flex-col items-center gap-3">
-          {step === 'menu' && (
-            <>
-              {existingSave && (
-                <CozyButton className="w-64" onClick={continueGame} autoFocus>
-                  {t.continueAs(existingSave.cat.name)}
-                </CozyButton>
-              )}
-              <CozyButton
-                className="w-64"
-                variant={existingSave ? 'secondary' : 'primary'}
-                onClick={() => setStep(existingSave ? 'confirm-new' : 'name')}
-                autoFocus={!existingSave}
-              >
-                {t.newGame}
-              </CozyButton>
-            </>
-          )}
-
-          {step === 'confirm-new' && (
-            <div className="animate-pop-in">
-              <p className="mb-4 font-bold">{t.newGameConfirm}</p>
-              <div className="flex justify-center gap-3">
-                <CozyButton variant="secondary" onClick={() => setStep('menu')}>
-                  {t.back}
-                </CozyButton>
-                <CozyButton onClick={() => setStep('name')}>{t.newGame}</CozyButton>
-              </div>
-            </div>
-          )}
-
-          {step === 'name' && (
-            <form onSubmit={submit} className="flex w-full animate-pop-in flex-col items-center gap-3">
-              <label htmlFor="cat-name" className="font-bold">
-                {t.namePrompt}
-              </label>
-              <input
-                id="cat-name"
-                autoFocus
-                maxLength={20}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t.namePlaceholder}
-                className="w-64 rounded-full bg-white px-5 py-3 text-center text-lg font-bold text-cocoa ring-2 ring-pink outline-none placeholder:text-cocoa/30 focus:ring-4 focus:ring-pink-deep/60"
-              />
-              <div className="flex gap-3">
-                <CozyButton variant="ghost" onClick={() => setStep('menu')}>
-                  {t.back}
-                </CozyButton>
-                <CozyButton type="submit">{t.nameConfirm}</CozyButton>
-              </div>
-            </form>
-          )}
+      {/* Màn hình thấp (điện thoại xoay ngang): chia 2 cột để không bị cắt mất nút. */}
+      <section className="relative w-full max-w-md animate-pop-in rounded-[2.5rem] bg-cream/90 px-8 pb-8 pt-6 text-center shadow-cozy ring-4 ring-white backdrop-blur short:grid short:max-w-2xl short:grid-cols-2 short:items-center short:gap-6 short:px-6 short:py-5">
+        <div>
+          <img src={CAT_IMG} alt="" className="mx-auto -mt-2 h-36 animate-float short:mt-0 short:h-24" draggable={false} />
+          <h1 className="text-4xl font-extrabold tracking-tight text-pink-deep short:text-3xl">🌷 {t.title}</h1>
+          <p className="mt-1 font-bold text-cocoa-soft">{t.subtitle}</p>
         </div>
 
-        <p className="mt-7 text-sm font-semibold italic text-cocoa-soft">🌸 {t.tagline}</p>
+        <div>
+          <div className="mt-7 flex flex-col items-center gap-3 short:mt-0">
+            {step === 'menu' && (
+              <>
+                {existingSave && (
+                  <CozyButton className="w-64" onClick={continueGame} autoFocus>
+                    {t.continueAs(existingSave.cat.name)}
+                  </CozyButton>
+                )}
+                <CozyButton
+                  className="w-64"
+                  variant={existingSave ? 'secondary' : 'primary'}
+                  onClick={() => setStep(existingSave ? 'confirm-new' : 'name')}
+                  autoFocus={!existingSave}
+                >
+                  {t.newGame}
+                </CozyButton>
+              </>
+            )}
+
+            {step === 'confirm-new' && (
+              <div className="animate-pop-in">
+                <p className="mb-4 font-bold">{t.newGameConfirm}</p>
+                <div className="flex justify-center gap-3">
+                  <CozyButton variant="secondary" onClick={() => setStep('menu')}>
+                    {t.back}
+                  </CozyButton>
+                  <CozyButton onClick={() => setStep('name')}>{t.newGame}</CozyButton>
+                </div>
+              </div>
+            )}
+
+            {step === 'name' && (
+              <form onSubmit={submit} className="flex w-full animate-pop-in flex-col items-center gap-3">
+                <label htmlFor="cat-name" className="font-bold">
+                  {t.namePrompt}
+                </label>
+                <input
+                  id="cat-name"
+                  autoFocus
+                  maxLength={20}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t.namePlaceholder}
+                  className="w-64 rounded-full bg-white px-5 py-3 text-center text-lg font-bold text-cocoa ring-2 ring-pink outline-none placeholder:text-cocoa/30 focus:ring-4 focus:ring-pink-deep/60"
+                />
+                <div className="flex gap-3">
+                  <CozyButton variant="ghost" onClick={() => setStep('menu')}>
+                    {t.back}
+                  </CozyButton>
+                  <CozyButton type="submit">{t.nameConfirm}</CozyButton>
+                </div>
+              </form>
+            )}
+          </div>
+
+          <p className="mt-7 text-sm font-semibold italic text-cocoa-soft short:mt-4">🌸 {t.tagline}</p>
+        </div>
       </section>
     </main>
   )

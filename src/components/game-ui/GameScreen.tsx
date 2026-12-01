@@ -5,6 +5,8 @@ import { ActionBar, ActivityPill } from './ActionBar'
 import { MenuBar } from './MenuBar'
 import { DecorPanel } from './DecorPanel'
 import { Toasts } from './Toasts'
+import { PlaceBanner } from './PlaceBanner'
+import { Tour } from './Tour'
 import { useGameStore } from '../../stores/gameStore'
 import { saveNow } from '../../services/autosave'
 import { gameBus } from '../../utils/eventBus'
@@ -34,6 +36,7 @@ export function GameScreen() {
   const decorMode = useGameStore((s) => s.decorMode)
   const panel = useGameStore((s) => s.panel)
   const photoMode = useGameStore((s) => s.photoMode)
+  const tour = useGameStore((s) => s.tour)
   const saved = useSavedFlash()
   const portrait = useMediaQuery(PHONE_PORTRAIT)
   const touch = useMediaQuery(TOUCH)
@@ -61,6 +64,8 @@ export function GameScreen() {
         </div>
       )}
 
+      {ready && tour && !photoMode && <Tour />}
+
       {ready && photoMode && (
         <Suspense fallback={null}>
           <PhotoMode />
@@ -83,11 +88,12 @@ export function GameScreen() {
           </div>
 
           {/* Giữa phía trên: trạng thái mèo, gợi ý và thông báo, để không che sàn nhà. */}
-          <div className="absolute left-1/2 top-24 flex -translate-x-1/2 flex-col items-center gap-1.5 xl:top-28 short:top-20">
+          <div className="absolute left-1/2 top-24 flex -translate-x-1/2 flex-col items-center gap-1.5 xl:top-28 short:top-20 phone:top-[17rem]">
+            <PlaceBanner />
             <div className="hidden md:block short:hidden">
               <ActivityPill />
             </div>
-            {showHints && !decorMode && (
+            {showHints && !decorMode && !tour && (
               <ul className="hidden animate-pop-in space-y-1 text-center text-sm font-bold text-cocoa md:block">
                 <li className="rounded-full bg-white/80 px-4 py-1 shadow-cozy">✨ {touch ? t.hints.petTouch : t.hints.pet}</li>
                 <li className="rounded-full bg-white/80 px-4 py-1 shadow-cozy">🧶 {t.hints.yarn}</li>
@@ -103,7 +109,7 @@ export function GameScreen() {
               <DecorPanel />
             ) : (
               <>
-                {portrait && showHints && (
+                {portrait && showHints && !tour && (
                   <p className="animate-pop-in rounded-full bg-white/85 px-4 py-1 text-center text-xs font-bold shadow-cozy">
                     📱↻ {t.menu.rotate}
                   </p>

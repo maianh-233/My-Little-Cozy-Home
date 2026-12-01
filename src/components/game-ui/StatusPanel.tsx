@@ -20,8 +20,8 @@ export function StatusPanel() {
   return (
     <section className="pointer-events-auto w-48 origin-top-left short:scale-75 rounded-3xl bg-cream/90 p-3 sm:p-3.5 shadow-cozy ring-2 ring-white backdrop-blur sm:w-64">
       <header className="flex items-baseline justify-between gap-2">
-        <h2 className="truncate text-xl font-extrabold text-pink-deep">🐱 {cat.name}</h2>
-        <span className="shrink-0 rounded-full bg-lavender px-2.5 py-0.5 text-xs font-extrabold">
+        <h2 className="min-w-0 truncate text-lg font-extrabold text-pink-deep sm:text-xl">🐱 {cat.name}</h2>
+        <span className="shrink-0 rounded-full bg-lavender px-2 py-0.5 text-xs font-extrabold whitespace-nowrap sm:px-2.5">
           {t.stats.level(bond.level)}
         </span>
       </header>
@@ -42,7 +42,7 @@ export function StatusPanel() {
             <span className="w-5 text-center text-base" aria-hidden>
               {b.icon}
             </span>
-            <span className="w-[4.5rem] shrink-0">{t.stats[b.key]}</span>
+            <span className="w-[4.5rem] shrink-0 phone:sr-only">{t.stats[b.key]}</span>
             <Bar value={cat.stats[b.key]} color={b.color} label={t.stats[b.key]} />
           </li>
         ))}

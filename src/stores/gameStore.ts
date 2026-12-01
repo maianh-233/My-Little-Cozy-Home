@@ -70,6 +70,8 @@ interface GameState {
   toasts: Toast[]
   /** Đang ở chế độ chụp ảnh (ẩn giao diện). */
   photoMode: boolean
+  /** Đang xem hướng dẫn cho người chơi mới. */
+  tour: boolean
 
   setExistingSave: (save: SaveData | null) => void
   startNewGame: (catName: string) => void
@@ -110,6 +112,7 @@ interface GameState {
 
   setLocation: (location: Location) => void
   setDecorMode: (on: boolean) => void
+  setTour: (on: boolean) => void
   select: (uid: string | null) => void
   openPanel: (panel: Panel, opts?: { shopTab?: string; seedPlot?: number }) => void
   closePanel: () => void
@@ -141,6 +144,7 @@ const UI_RESET = {
   seedPlot: null,
   toasts: [] as Toast[],
   photoMode: false,
+  tour: false,
 }
 
 export const useGameStore = create<GameState>()((set, get) => {
@@ -185,6 +189,7 @@ export const useGameStore = create<GameState>()((set, get) => {
         dirty: true,
         lastRewardAt: {},
         ...UI_RESET,
+        tour: true,
       }),
 
     continueGame: () => {
@@ -378,6 +383,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       set({ location, decorMode: false, selectedUid: null, panel: null, busy: false })
     },
     setDecorMode: (on) => set({ decorMode: on, selectedUid: null, panel: null }),
+    setTour: (on) => set({ tour: on, panel: null, decorMode: false, selectedUid: null }),
     select: (uid) => set({ selectedUid: uid }),
     openPanel: (panel, opts) => set({ panel, shopTab: opts?.shopTab ?? null, seedPlot: opts?.seedPlot ?? null }),
     closePanel: () => set({ panel: null, seedPlot: null }),
