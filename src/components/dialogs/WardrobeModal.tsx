@@ -4,6 +4,7 @@ import { itemsOf } from '../../features/catalog/items'
 import { catFrame } from '../../game/art/catArt'
 import { svgDataUri } from '../../game/art/palette'
 import { Modal } from '../common/Modal'
+import { CoatPicker } from '../common/CoatPicker'
 import { Coins, ItemThumb } from '../common/ItemThumb'
 import type { Outfit } from '../../types/game'
 import { t } from '../../i18n'
@@ -14,8 +15,10 @@ const SLOTS: (keyof Outfit)[] = ['hat', 'neck']
 export function WardrobeModal() {
   const closePanel = useGameStore((s) => s.closePanel)
   const save = useGameStore((s) => s.save)
+  const setCoat = useGameStore((s) => s.setCoat)
   const outfit = save?.outfit
-  const preview = useMemo(() => (outfit ? svgDataUri(catFrame('petted_0', outfit)) : ''), [outfit])
+  const coat = save?.cat.coat
+  const preview = useMemo(() => (outfit ? svgDataUri(catFrame('petted_0', outfit, coat)) : ''), [outfit, coat])
   if (!save || !outfit) return null
 
   return (
@@ -26,6 +29,10 @@ export function WardrobeModal() {
           <p className="mt-1 font-extrabold text-pink-deep">{save.cat.name}</p>
         </div>
         <div className="flex-1 space-y-4">
+          <section>
+            <h3 className="mb-2 font-extrabold">🎨 {t.coat.label}</h3>
+            <CoatPicker value={save.cat.coat} onChange={setCoat} />
+          </section>
           {SLOTS.map((slot) => (
             <SlotRow key={slot} slot={slot} />
           ))}

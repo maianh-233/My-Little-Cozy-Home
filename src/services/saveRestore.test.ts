@@ -21,7 +21,7 @@ function richSave(): SaveData {
   return {
     ...s,
     lastPlayedAt: 9_000,
-    cat: { name: 'Bơ', stats: { fullness: 12, mood: 34, energy: 56 }, bondPoints: 321 },
+    cat: { name: 'Bơ', coat: 'tabby', stats: { fullness: 12, mood: 34, energy: 56 }, bondPoints: 321 },
     stats: { pets: 10, meals: 20, plays: 30, talks: 40 },
     settings: { language: 'vi', soundOn: false, musicVolume: 0.2, sfxVolume: 0.9 },
     coins: 4321,

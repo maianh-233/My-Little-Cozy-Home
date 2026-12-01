@@ -4,7 +4,7 @@ import { Yarn } from '../entities/Yarn'
 import { SpeechBubble } from '../entities/SpeechBubble'
 import { CatBrain, type CatWorld } from '../systems/CatBrain'
 import { PlacedItemsLayer } from '../systems/PlacedItemsLayer'
-import { ensureCatOutfit } from '../systems/catTextures'
+import { ensureCatLook } from '../systems/catTextures'
 import { crumbs, floatHearts, sparkles, zzz } from '../interactions/effects'
 import { LAYOUTS, RES, SCENE_KEY, WORLD_H, WORLD_W, type Point, type SceneLayout } from '../config/constants'
 import { useGameStore } from '../../stores/gameStore'
@@ -112,7 +112,7 @@ export abstract class LivingScene extends Phaser.Scene {
         if (placed(now.save) !== placed(prev.save) || now.decorMode !== prev.decorMode || now.selectedUid !== prev.selectedUid) {
           this.placed.sync(placed(now.save), now.decorMode, now.selectedUid)
         }
-        if (now.save?.outfit !== prev.save?.outfit) void this.applyOutfit()
+        if (now.save?.outfit !== prev.save?.outfit || now.save?.cat.coat !== prev.save?.cat.coat) void this.applyOutfit()
         if (now.location !== prev.location && now.location !== this.location) this.leaveTo(now.location)
         this.onStoreChange(now.save, prev.save)
       }),
@@ -123,9 +123,9 @@ export abstract class LivingScene extends Phaser.Scene {
   protected onStoreChange(_now: SaveData | null, _prev: SaveData | null): void {}
 
   private async applyOutfit(): Promise<void> {
-    const outfit = store().save?.outfit
-    if (!outfit) return
-    const changed = await ensureCatOutfit(this, outfit)
+    const save = store().save
+    if (!save) return
+    const changed = await ensureCatLook(this, save.outfit, save.cat.coat)
     if (changed && this.sys.isActive()) {
       this.cat.refreshAnim()
       sparkles(this, this.cat.x, this.cat.y - 70, 6)

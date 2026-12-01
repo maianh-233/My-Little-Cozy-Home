@@ -255,6 +255,12 @@ export const vi = {
     },
   },
 
+  coat: {
+    label: 'Màu lông',
+    pick: 'Chọn màu lông',
+    names: { ginger: 'Mèo cam', cream: 'Kem sữa', tabby: 'Mướp xám', choco: 'Sô-cô-la', smoky: 'Xám khói' },
+  },
+
   places: {
     home: { icon: '🏡', name: 'Ngôi nhà nhỏ', sub: 'Ấm áp và thơm mùi bánh' },
     garden: { icon: '🌷', name: 'Khu vườn', sub: 'Gió nhẹ, hoa nở, bướm bay' },

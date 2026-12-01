@@ -3,7 +3,7 @@ import { PROP_TEXTURES } from '../art/propsArt'
 import { floorSvg, ROOM_FIXED_SVG, wallpaperSvg } from '../art/roomArt'
 import { gameItemTextures } from '../art/itemArt'
 import { loadSvgTextures } from '../art/loadSvgTextures'
-import { ensureCatOutfit } from '../systems/catTextures'
+import { ensureCatLook } from '../systems/catTextures'
 import { RES, SCENE_KEY } from '../config/constants'
 import { useGameStore } from '../../stores/gameStore'
 import { floorKey, wallKey } from './HomeScene'
@@ -31,7 +31,7 @@ export class BootScene extends Phaser.Scene {
         },
         RES,
       ),
-      ensureCatOutfit(this, save?.outfit ?? { hat: null, neck: null }),
+      ensureCatLook(this, save?.outfit ?? { hat: null, neck: null }, save?.cat.coat ?? 'ginger'),
       // Phaser vẽ chữ lên canvas nên phải chờ font tải xong.
       document.fonts.load('700 20px Nunito').catch(() => undefined),
       document.fonts.load('800 20px Nunito').catch(() => undefined),

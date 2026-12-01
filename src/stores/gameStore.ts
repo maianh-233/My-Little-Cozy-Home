@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { CatActivity, GameSettings, Location, Outfit, SaveData, Sticker } from '../types/game'
+import type { CatActivity, CoatId, GameSettings, Location, Outfit, SaveData, Sticker } from '../types/game'
 import { applyAction, bondLevel, tickStats, type CatAction } from '../features/cat/catLogic'
 import { createNewSave } from '../services/saveService'
 import type { FailReason, Result } from '../features/result'
@@ -74,7 +74,8 @@ interface GameState {
   tour: boolean
 
   setExistingSave: (save: SaveData | null) => void
-  startNewGame: (catName: string) => void
+  startNewGame: (catName: string, coat?: CoatId) => void
+  setCoat: (coat: CoatId) => void
   continueGame: () => void
   backToTitle: () => void
   /** Đã khôi phục từ file: về màn hình chính, sẵn sàng "Về với ..." bản vừa nhập. */
@@ -182,9 +183,9 @@ export const useGameStore = create<GameState>()((set, get) => {
 
     setExistingSave: (existingSave) => set({ existingSave, screen: 'title' }),
 
-    startNewGame: (catName) =>
+    startNewGame: (catName, coat) =>
       set({
-        save: createNewSave(catName),
+        save: createNewSave(catName, Date.now(), coat),
         awayMs: 0,
         screen: 'playing',
         activity: 'idle',
@@ -387,6 +388,10 @@ export const useGameStore = create<GameState>()((set, get) => {
       set({ location, decorMode: false, selectedUid: null, panel: null, busy: false })
     },
     setDecorMode: (on) => set({ decorMode: on, selectedUid: null, panel: null }),
+    setCoat: (coat) => {
+      const { save } = get()
+      if (save && save.cat.coat !== coat) set({ save: { ...save, cat: { ...save.cat, coat } }, dirty: true })
+    },
     setTour: (on) => set({ tour: on, panel: null, decorMode: false, selectedUid: null }),
     select: (uid) => set({ selectedUid: uid }),
     openPanel: (panel, opts) => set({ panel, shopTab: opts?.shopTab ?? null, seedPlot: opts?.seedPlot ?? null }),

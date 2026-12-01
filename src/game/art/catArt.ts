@@ -1,6 +1,9 @@
 import { C, svg } from './palette'
 import { hatArt, neckArt } from './outfitArt'
-import type { Outfit } from '../../types/game'
+import type { CoatId, Outfit } from '../../types/game'
+import { DEFAULT_COAT } from '../../features/cat/coats'
+
+export { COAT_IDS, DEFAULT_COAT } from '../../features/cat/coats'
 
 export const NO_OUTFIT: Outfit = { hat: null, neck: null }
 
@@ -225,37 +228,46 @@ const POSES: Record<string, Pose> = {
   pounce_0: { pose: 'stand', eyes: 'open', mouth: 'open', tail: 28, legLift: [0, 10, 0, 12], legShift: [0, 6, 0, 8], head: { dy: 6, rot: 8 }, bodyDy: 3 },
 }
 
-/** Vẽ toàn bộ khung hình của mèo với một bộ trang phục. */
-export function catFrames(outfit: Outfit = NO_OUTFIT): Record<string, string> {
+/**
+ * Màu lông. Mèo luôn được vẽ bằng bảng màu "cam" rồi đổi màu trên chuỗi SVG,
+ * nên mọi tư thế và trang phục tự có đủ các màu lông mà không phải vẽ lại.
+ * Màu sọc trùng màu lông nghĩa là mèo không có sọc.
+ */
+export const COATS: Record<CoatId, { fur: string; furShade: string; furStripe: string; furLight: string }> = {
+  ginger: { fur: C.fur, furShade: C.furShade, furStripe: C.furStripe, furLight: C.furLight },
+  cream: { fur: '#fff6ea', furShade: '#f0e2cf', furStripe: '#fff6ea', furLight: '#ffffff' },
+  tabby: { fur: '#dcd8df', furShade: '#c4bfca', furStripe: '#9a93a4', furLight: '#f6f4f8' },
+  choco: { fur: '#cfa688', furShade: '#b98e6f', furStripe: '#9c7257', furLight: '#f0dccb' },
+  smoky: { fur: '#857c90', furShade: '#6f667a', furStripe: '#857c90', furLight: '#b3aabd' },
+}
+function recolor(markup: string, coat: CoatId): string {
+  if (coat === 'ginger') return markup
+  const to = COATS[coat]
+  return markup.split(C.fur).join(to.fur).split(C.furShade).join(to.furShade).split(C.furStripe).join(to.furStripe).split(C.furLight).join(to.furLight)
+}
+
+function withOutfit<T>(outfit: Outfit, draw: () => T): T {
   OUTFIT = outfit
   try {
-    return Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, render(p)]))
+    return draw()
   } finally {
     OUTFIT = NO_OUTFIT
   }
 }
 
-/** Khung hình mặc định (không trang phục). */
-export const CAT_FRAMES = catFrames()
+/** Vẽ toàn bộ khung hình của mèo với một bộ trang phục và màu lông. */
+export function catFrames(outfit: Outfit = NO_OUTFIT, coat: CoatId = DEFAULT_COAT): Record<string, string> {
+  return withOutfit(outfit, () => Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, recolor(render(p), coat)])))
+}
 
 /** Một khung hình riêng lẻ, dùng làm ảnh minh họa trong giao diện. */
-export function catFrame(frame: string, outfit: Outfit = NO_OUTFIT): string {
-  OUTFIT = outfit
-  try {
-    return render(POSES[frame])
-  } finally {
-    OUTFIT = NO_OUTFIT
-  }
+export function catFrame(frame: string, outfit: Outfit = NO_OUTFIT, coat: CoatId = DEFAULT_COAT): string {
+  return withOutfit(outfit, () => recolor(render(POSES[frame]), coat))
 }
 
 /** Chân dung (chỉ phần đầu) để làm ảnh thu nhỏ cho trang phục. */
-export function catPortrait(outfit: Outfit = NO_OUTFIT, size = 110): string {
-  OUTFIT = outfit
-  try {
-    return svg(size, size, `<g transform="scale(${size / 110})">${head(55, 64, 34, 'open', 'w')}</g>`)
-  } finally {
-    OUTFIT = NO_OUTFIT
-  }
+export function catPortrait(outfit: Outfit = NO_OUTFIT, size = 110, coat: CoatId = DEFAULT_COAT): string {
+  return withOutfit(outfit, () => recolor(svg(size, size, `<g transform="scale(${size / 110})">${head(55, 64, 34, 'open', 'w')}</g>`), coat))
 }
 
 export type CatAnim = 'idle' | 'walk' | 'run' | 'sit' | 'talk' | 'sleep' | 'eat' | 'happy' | 'petted' | 'pounce'
@@ -276,4 +288,7 @@ export const CAT_ANIMS: Record<CatAnim, { frames: string[]; frameRate: number; r
 /** Chữ ký ngắn của bộ trang phục, dùng trong key texture. */
 export const outfitSig = (o: Outfit) => `${o.hat ?? 'x'}.${o.neck ?? 'x'}`
 
-export const catTextureKey = (frame: string, outfit: Outfit = NO_OUTFIT) => `cat_${outfitSig(outfit)}_${frame}`
+/** Chữ ký của cả màu lông lẫn trang phục: đổi một trong hai là phải vẽ lại texture. */
+export const lookSig = (outfit: Outfit, coat: CoatId) => `${coat}.${outfitSig(outfit)}`
+
+export const catTextureKey = (frame: string, outfit: Outfit = NO_OUTFIT, coat: CoatId = DEFAULT_COAT) => `cat_${lookSig(outfit, coat)}_${frame}`

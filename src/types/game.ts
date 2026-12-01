@@ -8,8 +8,12 @@ export interface CatStats {
   energy: number
 }
 
+/** Màu lông mèo, chọn khi đặt tên (đổi lại được ở Tủ đồ). */
+export type CoatId = 'ginger' | 'cream' | 'tabby' | 'choco' | 'smoky'
+
 export interface CatProfile {
   name: string
+  coat: CoatId
   stats: CatStats
   /** Điểm thân thiết tích lũy, không bao giờ giảm. */
   bondPoints: number
