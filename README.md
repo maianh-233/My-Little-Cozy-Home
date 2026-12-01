@@ -241,6 +241,18 @@ my-little-cozy-home/
 └── README.md
 ```
 
+### Chạy & Deploy
+
+```bash
+npm install
+npm run dev      # chạy thử ở http://localhost:5173
+npm test         # chạy test (Windows: mở thư mục bằng ổ D:\ viết hoa)
+npm run build    # build bản web vào thư mục dist/
+```
+
+Mỗi lần push lên nhánh `main`, GitHub Actions (`.github/workflows/deploy.yml`) sẽ lint, test, build và deploy lên **GitHub Pages**.
+Lần đầu cần bật: *Settings → Pages → Build and deployment → Source: GitHub Actions*.
+
 ---
 
 ## 💾 6. Save System
