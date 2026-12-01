@@ -1,31 +1,42 @@
 import Phaser from 'phaser'
-import { CAT_FRAMES, catTextureKey } from '../art/catArt'
 import { PROP_TEXTURES } from '../art/propsArt'
-import { ROOM_SVG } from '../art/roomArt'
+import { floorSvg, ROOM_FIXED_SVG, wallpaperSvg } from '../art/roomArt'
+import { gameItemTextures } from '../art/itemArt'
 import { loadSvgTextures } from '../art/loadSvgTextures'
-import { registerCatAnims } from '../entities/Cat'
-import { RES } from '../config/constants'
+import { ensureCatOutfit } from '../systems/catTextures'
+import { RES, SCENE_KEY } from '../config/constants'
+import { useGameStore } from '../../stores/gameStore'
+import { floorKey, wallKey } from './HomeScene'
 
-/** Vẽ toàn bộ hình SVG thành texture rồi chuyển sang cảnh ngôi nhà. */
+/** Vẽ toàn bộ hình SVG thành texture rồi chuyển sang cảnh hiện tại. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot')
   }
 
   create(): void {
-    const catTextures = Object.fromEntries(
-      Object.entries(CAT_FRAMES).map(([frame, markup]) => [catTextureKey(frame), markup]),
-    )
+    const { save, location } = useGameStore.getState()
+    const home = save?.home
+    const wallpaper = home?.wallpaper ?? 'wall_hearts'
+    const floor = home?.floor ?? 'floor_wood'
     Promise.all([
-      loadSvgTextures(this, { room: ROOM_SVG, ...PROP_TEXTURES, ...catTextures }, RES),
+      loadSvgTextures(
+        this,
+        {
+          room_fixed: ROOM_FIXED_SVG,
+          [wallKey(wallpaper)]: wallpaperSvg(wallpaper),
+          [floorKey(floor)]: floorSvg(floor),
+          ...PROP_TEXTURES,
+          ...gameItemTextures(),
+        },
+        RES,
+      ),
+      ensureCatOutfit(this, save?.outfit ?? { hat: null, neck: null }),
       // Phaser vẽ chữ lên canvas nên phải chờ font tải xong.
       document.fonts.load('700 20px Nunito').catch(() => undefined),
       document.fonts.load('800 20px Nunito').catch(() => undefined),
     ])
-      .then(() => {
-        registerCatAnims(this)
-        this.scene.start('Home')
-      })
+      .then(() => this.scene.start(SCENE_KEY[location]))
       .catch((err) => console.error('[boot] Không tải được hình ảnh', err))
   }
 }

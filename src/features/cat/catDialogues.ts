@@ -58,3 +58,5 @@ export function talkLine(need: CatNeed, bondLevel: number, rand = Math.random): 
   }
   return pick(pool, rand)
 }
+
+export const WATCH_LINES = ['Bướm kìa! 🦋', 'Ơ… bay đi đâu đó?', 'Đẹp quá à~ 🌸']

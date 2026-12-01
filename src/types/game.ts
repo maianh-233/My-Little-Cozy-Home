@@ -29,14 +29,52 @@ export interface GameSettings {
   soundOn: boolean
 }
 
+export type Location = 'home' | 'garden'
+
+/** Một món đồ đã được đặt trong nhà hoặc ngoài vườn. */
+export interface PlacedItem {
+  uid: string
+  itemId: string
+  /** Điểm neo: đáy-giữa với đồ đặt sàn, tâm với đồ treo tường và thảm. */
+  x: number
+  y: number
+  flip: boolean
+}
+
+/** Một ô đất trong vườn. */
+export interface Plot {
+  cropId: string | null
+  /** 0 = vừa gieo, 1 = nảy mầm, 2 = đang lớn, 3 = thu hoạch được. */
+  stage: number
+  watered: boolean
+  /** Thời điểm (ms) bắt đầu đếm cho giai đoạn hiện tại, tính từ lúc tưới. */
+  stageStartedAt: number
+}
+
+export interface Outfit {
+  hat: string | null
+  neck: string | null
+}
+
 /** Toàn bộ dữ liệu được lưu xuống IndexedDB. */
 export interface SaveData {
-  version: 1
+  version: 2
   createdAt: number
   lastPlayedAt: number
   cat: CatProfile
   stats: PlayerStats
   settings: GameSettings
+  /** Xu hoa 🌼 */
+  coins: number
+  /** Đồ dùng được nhiều cái: hạt giống, nông sản, nội thất chưa đặt. */
+  inventory: Record<string, number>
+  /** Đồ chỉ cần sở hữu một lần: giấy dán tường, sàn, trang phục. */
+  owned: string[]
+  home: { wallpaper: string; floor: string; placed: PlacedItem[] }
+  garden: { plots: Plot[]; placed: PlacedItem[] }
+  outfit: Outfit
+  /** Các loại cây đã từng thu hoạch (bộ sưu tập). */
+  discovered: string[]
 }
 
 /** Hoạt động hiện tại của mèo, do Phaser cập nhật để React hiển thị. */

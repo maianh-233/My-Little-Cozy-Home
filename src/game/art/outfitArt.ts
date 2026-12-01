@@ -1,0 +1,106 @@
+import { C } from './palette'
+
+/**
+ * Trang phục vẽ tương đối với tâm đầu mèo (cx, cy) và bán kính r,
+ * nên tự khớp với mọi tư thế và mọi góc nghiêng đầu.
+ */
+const o = (w = 2.8) => `stroke="${C.outline}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`
+
+const flower = (x: number, y: number, s: number, petal: string) =>
+  [0, 72, 144, 216, 288]
+    .map((a) => `<ellipse cx="${x}" cy="${y - s * 0.55}" rx="${s * 0.38}" ry="${s * 0.55}" fill="${petal}" ${o(1.6)} transform="rotate(${a} ${x} ${y})"/>`)
+    .join('') + `<circle cx="${x}" cy="${y}" r="${s * 0.35}" fill="${C.yellow}" ${o(1.6)}/>`
+
+export function hatArt(id: string, cx: number, cy: number, r: number): string {
+  switch (id) {
+    case 'hat_bow': {
+      const x = cx + r * 0.5
+      const y = cy - r * 0.86
+      const s = r * 0.42
+      return (
+        `<path d="M${x} ${y} L${x - s * 1.3} ${y - s * 0.8} Q${x - s * 1.6} ${y} ${x - s * 1.3} ${y + s * 0.8} Z" fill="${C.pink}" ${o()}/>` +
+        `<path d="M${x} ${y} L${x + s * 1.3} ${y - s * 0.8} Q${x + s * 1.6} ${y} ${x + s * 1.3} ${y + s * 0.8} Z" fill="${C.pink}" ${o()}/>` +
+        `<path d="M${x - s * 0.2} ${y + s * 0.3} l-${s * 0.4} ${s * 1.1} M${x + s * 0.2} ${y + s * 0.3} l${s * 0.4} ${s * 1.1}" stroke="${C.pinkDeep}" stroke-width="${s * 0.35}" stroke-linecap="round"/>` +
+        `<circle cx="${x}" cy="${y}" r="${s * 0.42}" fill="${C.pinkDeep}" ${o()}/>`
+      )
+    }
+    case 'hat_flower_crown': {
+      const pts = [-150, -120, -90, -60, -30].map((deg) => {
+        const a = (deg * Math.PI) / 180
+        return [cx + Math.cos(a) * r * 0.98, cy + Math.sin(a) * r * 0.88]
+      })
+      const colors = [C.pink, C.white, C.lavenderDeep, C.white, C.pink]
+      return (
+        `<path d="M${pts[0]} Q${cx} ${cy - r * 1.25} ${pts[4]}" fill="none" stroke="${C.mintDeep}" stroke-width="4" stroke-linecap="round"/>` +
+        pts.map(([x, y], i) => flower(x, y, r * 0.24, colors[i])).join('')
+      )
+    }
+    case 'hat_beret':
+      return (
+        `<g transform="rotate(-12 ${cx} ${cy - r * 0.8})">` +
+        `<ellipse cx="${cx - r * 0.05}" cy="${cy - r * 0.78}" rx="${r * 0.86}" ry="${r * 0.34}" fill="${C.lavenderDeep}" ${o()}/>` +
+        `<path d="M${cx - r * 0.75} ${cy - r * 0.68} Q${cx} ${cy - r * 0.48} ${cx + r * 0.68} ${cy - r * 0.68}" fill="none" stroke="#9c88d6" stroke-width="3"/>` +
+        `<path d="M${cx} ${cy - r * 1.1} l${r * 0.08} -${r * 0.18}" ${o(4)}/>` +
+        `</g>`
+      )
+    case 'hat_strawberry': {
+      const top = cy - r * 1.22
+      const seeds = [
+        [-0.3, -0.95],
+        [0.05, -1.05],
+        [0.35, -0.92],
+        [-0.12, -0.8],
+        [0.2, -0.75],
+      ]
+        .map(([dx, dy]) => `<ellipse cx="${cx + dx * r}" cy="${cy + dy * r}" rx="1.6" ry="2.4" fill="${C.yellow}"/>`)
+        .join('')
+      return (
+        `<path d="M${cx - r * 0.62} ${cy - r * 0.66} Q${cx - r * 0.6} ${top} ${cx} ${top} Q${cx + r * 0.6} ${top} ${cx + r * 0.62} ${cy - r * 0.66} Q${cx} ${cy - r * 0.52} ${cx - r * 0.62} ${cy - r * 0.66} Z" fill="#f06b85" ${o()}/>` +
+        seeds +
+        `<path d="M${cx - r * 0.3} ${top + 4} L${cx} ${top - r * 0.18} L${cx + r * 0.3} ${top + 4} L${cx + r * 0.12} ${top + 2} L${cx} ${top + 8} L${cx - r * 0.12} ${top + 2} Z" fill="${C.mintDeep}" ${o(2.2)}/>` +
+        `<path d="M${cx} ${top - r * 0.16} l${r * 0.06} -${r * 0.14}" ${o(3)}/>`
+      )
+    }
+    case 'hat_straw': {
+      const y = cy - r * 0.74
+      return (
+        `<ellipse cx="${cx}" cy="${y}" rx="${r * 1.3}" ry="${r * 0.28}" fill="#f6dc9c" ${o()}/>` +
+        `<path d="M${cx - r * 0.62} ${y} Q${cx - r * 0.62} ${y - r * 0.62} ${cx} ${y - r * 0.62} Q${cx + r * 0.62} ${y - r * 0.62} ${cx + r * 0.62} ${y} Z" fill="#f6dc9c" ${o()}/>` +
+        `<path d="M${cx - r * 0.6} ${y - r * 0.12} Q${cx} ${y - r * 0.02} ${cx + r * 0.6} ${y - r * 0.12}" fill="none" stroke="${C.pink}" stroke-width="${r * 0.16}"/>` +
+        flower(cx + r * 0.45, y - r * 0.12, r * 0.15, C.pink)
+      )
+    }
+    default:
+      return ''
+  }
+}
+
+export function neckArt(id: string, cx: number, cy: number, r: number): string {
+  const y = cy + r * 0.92
+  switch (id) {
+    case 'neck_bowtie': {
+      const x = cx - r * 0.05
+      const s = r * 0.3
+      return (
+        `<path d="M${x} ${y} L${x - s * 1.4} ${y - s * 0.75} L${x - s * 1.4} ${y + s * 0.75} Z" fill="${C.pinkDeep}" ${o()}/>` +
+        `<path d="M${x} ${y} L${x + s * 1.4} ${y - s * 0.75} L${x + s * 1.4} ${y + s * 0.75} Z" fill="${C.pinkDeep}" ${o()}/>` +
+        `<circle cx="${x}" cy="${y}" r="${s * 0.4}" fill="${C.pink}" ${o()}/>`
+      )
+    }
+    case 'neck_scarf':
+      return (
+        `<path d="M${cx + r * 0.2} ${y} q${r * 0.12} ${r * 0.5} -${r * 0.05} ${r * 0.72} l${r * 0.3} 0 q${r * 0.05} -${r * 0.4} -${r * 0.05} -${r * 0.7} z" fill="${C.mintDeep}" ${o()}/>` +
+        `<ellipse cx="${cx}" cy="${y}" rx="${r * 0.78}" ry="${r * 0.2}" fill="${C.mint}" ${o()}/>` +
+        `<path d="M${cx - r * 0.5} ${y - 2} v5 M${cx - r * 0.2} ${y - 3} v6 M${cx + r * 0.1} ${y - 3} v6 M${cx + r * 0.4} ${y - 2} v5" stroke="${C.cream}" stroke-width="2.2"/>`
+      )
+    case 'neck_bell':
+      return (
+        `<path d="M${cx - r * 0.7} ${y - 3} Q${cx} ${y + r * 0.22} ${cx + r * 0.7} ${y - 3}" fill="none" stroke="${C.outline}" stroke-width="${r * 0.2 + 3}" stroke-linecap="round"/>` +
+        `<path d="M${cx - r * 0.7} ${y - 3} Q${cx} ${y + r * 0.22} ${cx + r * 0.7} ${y - 3}" fill="none" stroke="${C.pink}" stroke-width="${r * 0.2}" stroke-linecap="round"/>` +
+        `<circle cx="${cx}" cy="${y + r * 0.28}" r="${r * 0.2}" fill="${C.yellow}" ${o()}/>` +
+        `<path d="M${cx - r * 0.12} ${y + r * 0.3} h${r * 0.24}" ${o(2)}/>`
+      )
+    default:
+      return ''
+  }
+}

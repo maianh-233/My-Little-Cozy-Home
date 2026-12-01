@@ -1,4 +1,8 @@
 import { C, svg } from './palette'
+import { hatArt, neckArt } from './outfitArt'
+import type { Outfit } from '../../types/game'
+
+export const NO_OUTFIT: Outfit = { hat: null, neck: null }
 
 /**
  * Mèo chibi vẽ bằng SVG, quay mặt sang phải.
@@ -29,6 +33,9 @@ interface Pose {
 
 const SW = 3.5
 const line = `stroke="${C.outline}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round"`
+
+/** Trang phục đang vẽ. Chỉ đổi trong lúc gọi render() (đồng bộ). */
+let OUTFIT: Outfit = NO_OUTFIT
 
 function head(cx: number, cy: number, r: number, eyes: Eyes, mouth: Mouth, rot = 0): string {
   const ear = (pts: number[][]) => {
@@ -108,6 +115,7 @@ function head(cx: number, cy: number, r: number, eyes: Eyes, mouth: Mouth, rot =
 
   return (
     `<g transform="rotate(${rot} ${cx} ${cy + r * 0.6})">` +
+    (OUTFIT.neck ? neckArt(OUTFIT.neck, cx, cy, r) : '') +
     earL +
     earR +
     `<ellipse cx="${cx}" cy="${cy}" rx="${r * 1.08}" ry="${r * 0.94}" fill="${C.fur}" ${line}/>` +
@@ -119,6 +127,7 @@ function head(cx: number, cy: number, r: number, eyes: Eyes, mouth: Mouth, rot =
     nose +
     mouthSvg +
     whiskers +
+    (OUTFIT.hat ? hatArt(OUTFIT.hat, cx, cy, r) : '') +
     `</g>`
   )
 }
@@ -192,37 +201,61 @@ function render(p: Pose): string {
   return svg(CAT_W, CAT_H, body)
 }
 
-/** Danh sách khung hình. Key được dùng trong animation (xem CAT_ANIMS). */
-export const CAT_FRAMES: Record<string, string> = {
-  idle_0: render({ pose: 'stand', tail: 0 }),
-  idle_1: render({ pose: 'stand', tail: 10, bodyDy: 1 }),
-  idle_2: render({ pose: 'stand', tail: 5, eyes: 'blink' }),
+const POSES: Record<string, Pose> = {
+  idle_0: { pose: 'stand', tail: 0 },
+  idle_1: { pose: 'stand', tail: 10, bodyDy: 1 },
+  idle_2: { pose: 'stand', tail: 5, eyes: 'blink' },
+  walk_0: { pose: 'stand', tail: -6, legLift: [0, 7, 7, 0], legShift: [-4, 4, 4, -4], head: { dy: 0 } },
+  walk_1: { pose: 'stand', tail: 0, legLift: [0, 0, 0, 0], head: { dy: 2 }, bodyDy: 1 },
+  walk_2: { pose: 'stand', tail: 6, legLift: [7, 0, 0, 7], legShift: [4, -4, -4, 4], head: { dy: 0 } },
+  walk_3: { pose: 'stand', tail: 0, legLift: [0, 0, 0, 0], head: { dy: 2 }, bodyDy: 1 },
+  sit_0: { pose: 'sit', tail: 0 },
+  sit_1: { pose: 'sit', tail: 12 },
+  sit_2: { pose: 'sit', tail: 6, eyes: 'blink' },
+  talk_0: { pose: 'sit', tail: 4, mouth: 'open', head: { rot: -4 } },
+  talk_1: { pose: 'sit', tail: 10, mouth: 'w', head: { rot: 3 } },
+  sleep_0: { pose: 'sleep', breathe: 1 },
+  sleep_1: { pose: 'sleep', breathe: 1.07 },
+  eat_0: { pose: 'stand', eyes: 'closed', mouth: 'open', head: { dx: 6, dy: 30, rot: 10 }, tail: 8 },
+  eat_1: { pose: 'stand', eyes: 'closed', mouth: 'w', head: { dx: 6, dy: 27, rot: 6 }, tail: 14 },
+  happy_0: { pose: 'stand', eyes: 'happy', mouth: 'open', tail: 22, head: { rot: -6, dy: -2 }, bodyDy: -1 },
+  happy_1: { pose: 'stand', eyes: 'happy', mouth: 'smile', tail: -8, head: { rot: 5 } },
+  petted_0: { pose: 'sit', eyes: 'happy', mouth: 'smile', tail: 16, head: { rot: -8 } },
+  petted_1: { pose: 'sit', eyes: 'happy', mouth: 'w', tail: 4, head: { rot: 7, dy: 1 } },
+  pounce_0: { pose: 'stand', eyes: 'open', mouth: 'open', tail: 28, legLift: [0, 10, 0, 12], legShift: [0, 6, 0, 8], head: { dy: 6, rot: 8 }, bodyDy: 3 },
+}
 
-  walk_0: render({ pose: 'stand', tail: -6, legLift: [0, 7, 7, 0], legShift: [-4, 4, 4, -4], head: { dy: 0 } }),
-  walk_1: render({ pose: 'stand', tail: 0, legLift: [0, 0, 0, 0], head: { dy: 2 }, bodyDy: 1 }),
-  walk_2: render({ pose: 'stand', tail: 6, legLift: [7, 0, 0, 7], legShift: [4, -4, -4, 4], head: { dy: 0 } }),
-  walk_3: render({ pose: 'stand', tail: 0, legLift: [0, 0, 0, 0], head: { dy: 2 }, bodyDy: 1 }),
+/** Vẽ toàn bộ khung hình của mèo với một bộ trang phục. */
+export function catFrames(outfit: Outfit = NO_OUTFIT): Record<string, string> {
+  OUTFIT = outfit
+  try {
+    return Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, render(p)]))
+  } finally {
+    OUTFIT = NO_OUTFIT
+  }
+}
 
-  sit_0: render({ pose: 'sit', tail: 0 }),
-  sit_1: render({ pose: 'sit', tail: 12 }),
-  sit_2: render({ pose: 'sit', tail: 6, eyes: 'blink' }),
+/** Khung hình mặc định (không trang phục). */
+export const CAT_FRAMES = catFrames()
 
-  talk_0: render({ pose: 'sit', tail: 4, mouth: 'open', head: { rot: -4 } }),
-  talk_1: render({ pose: 'sit', tail: 10, mouth: 'w', head: { rot: 3 } }),
+/** Một khung hình riêng lẻ, dùng làm ảnh minh họa trong giao diện. */
+export function catFrame(frame: string, outfit: Outfit = NO_OUTFIT): string {
+  OUTFIT = outfit
+  try {
+    return render(POSES[frame])
+  } finally {
+    OUTFIT = NO_OUTFIT
+  }
+}
 
-  sleep_0: render({ pose: 'sleep', breathe: 1 }),
-  sleep_1: render({ pose: 'sleep', breathe: 1.07 }),
-
-  eat_0: render({ pose: 'stand', eyes: 'closed', mouth: 'open', head: { dx: 6, dy: 30, rot: 10 }, tail: 8 }),
-  eat_1: render({ pose: 'stand', eyes: 'closed', mouth: 'w', head: { dx: 6, dy: 27, rot: 6 }, tail: 14 }),
-
-  happy_0: render({ pose: 'stand', eyes: 'happy', mouth: 'open', tail: 22, head: { rot: -6, dy: -2 }, bodyDy: -1 }),
-  happy_1: render({ pose: 'stand', eyes: 'happy', mouth: 'smile', tail: -8, head: { rot: 5 } }),
-
-  petted_0: render({ pose: 'sit', eyes: 'happy', mouth: 'smile', tail: 16, head: { rot: -8 } }),
-  petted_1: render({ pose: 'sit', eyes: 'happy', mouth: 'w', tail: 4, head: { rot: 7, dy: 1 } }),
-
-  pounce_0: render({ pose: 'stand', eyes: 'open', mouth: 'open', tail: 28, legLift: [0, 10, 0, 12], legShift: [0, 6, 0, 8], head: { dy: 6, rot: 8 }, bodyDy: 3 }),
+/** Chân dung (chỉ phần đầu) để làm ảnh thu nhỏ cho trang phục. */
+export function catPortrait(outfit: Outfit = NO_OUTFIT, size = 110): string {
+  OUTFIT = outfit
+  try {
+    return svg(size, size, `<g transform="scale(${size / 110})">${head(55, 64, 34, 'open', 'w')}</g>`)
+  } finally {
+    OUTFIT = NO_OUTFIT
+  }
 }
 
 export type CatAnim = 'idle' | 'walk' | 'run' | 'sit' | 'talk' | 'sleep' | 'eat' | 'happy' | 'petted' | 'pounce'
@@ -240,4 +273,7 @@ export const CAT_ANIMS: Record<CatAnim, { frames: string[]; frameRate: number; r
   pounce: { frames: ['pounce_0'], frameRate: 1, repeat: 0 },
 }
 
-export const catTextureKey = (frame: string) => `cat_${frame}`
+/** Chữ ký ngắn của bộ trang phục, dùng trong key texture. */
+export const outfitSig = (o: Outfit) => `${o.hat ?? 'x'}.${o.neck ?? 'x'}`
+
+export const catTextureKey = (frame: string, outfit: Outfit = NO_OUTFIT) => `cat_${outfitSig(outfit)}_${frame}`

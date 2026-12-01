@@ -120,3 +120,75 @@ export function windowPetals(scene: Phaser.Scene): void {
     },
   })
 }
+
+/** Dòng chữ nhỏ nổi lên rồi mờ dần. */
+export function floatText(scene: Phaser.Scene, x: number, y: number, text: string): void {
+  const label = scene.add
+    .text(x, y, text, {
+      fontFamily: FONT,
+      fontSize: '18px',
+      fontStyle: '800',
+      color: C.outline,
+      backgroundColor: '#ffffffdd',
+      padding: { x: 10, y: 4 },
+    })
+    .setResolution(RES)
+    .setOrigin(0.5)
+    .setDepth(EFFECT_DEPTH)
+  scene.tweens.add({
+    targets: label,
+    y: y - 40,
+    alpha: { from: 1, to: 0 },
+    duration: 1600,
+    delay: 400,
+    ease: 'Sine.easeIn',
+    onComplete: () => label.destroy(),
+  })
+}
+
+/** Giọt nước rơi xuống khi tưới cây. */
+export function waterDrops(scene: Phaser.Scene, x: number, y: number): void {
+  for (let i = 0; i < 7; i++) {
+    const d = scene.add
+      .image(x + Phaser.Math.Between(-50, 50), y - Phaser.Math.Between(90, 130), 'droplet')
+      .setScale(0.8 / RES)
+      .setDepth(EFFECT_DEPTH)
+      .setAlpha(0)
+    scene.tweens.add({
+      targets: d,
+      y: y - Phaser.Math.Between(0, 16),
+      alpha: { from: 1, to: 0.2 },
+      duration: 520,
+      delay: i * 70,
+      ease: 'Quad.easeIn',
+      onComplete: () => d.destroy(),
+    })
+  }
+}
+
+/** Nông sản bật lên khỏi ô đất khi thu hoạch. */
+export function harvestPop(scene: Phaser.Scene, x: number, y: number, textureKey: string, count: number): void {
+  for (let i = 0; i < count; i++) {
+    const img = scene.add.image(x, y, textureKey).setScale(0).setDepth(EFFECT_DEPTH)
+    const tx = x + (i - (count - 1) / 2) * 46
+    scene.tweens.add({ targets: img, scale: 0.9 / RES, duration: 220, delay: i * 90, ease: 'Back.easeOut' })
+    scene.tweens.add({
+      targets: img,
+      x: tx,
+      y: y - 90,
+      duration: 520,
+      delay: i * 90,
+      ease: 'Quad.easeOut',
+      onComplete: () =>
+        scene.tweens.add({
+          targets: img,
+          y: y - 140,
+          alpha: 0,
+          duration: 600,
+          delay: 300,
+          onComplete: () => img.destroy(),
+        }),
+    })
+  }
+  sparkles(scene, x, y - 40, 6)
+}

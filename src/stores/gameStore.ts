@@ -1,11 +1,22 @@
 import { create } from 'zustand'
-import type { CatActivity, SaveData } from '../types/game'
-import { applyAction, tickStats, type CatAction } from '../features/cat/catLogic'
+import type { CatActivity, Location, Outfit, SaveData } from '../types/game'
+import { applyAction, bondLevel, tickStats, type CatAction } from '../features/cat/catLogic'
 import { createNewSave } from '../services/saveService'
+import type { FailReason, Result } from '../features/result'
+import { buy, LEVEL_UP_COINS_PER_LEVEL, sell } from '../features/shop/economy'
+import { growAll, harvest, plant, water } from '../features/garden/gardenLogic'
+import { equip, flipItem, moveItem, placeFromInventory, setSurface, storeItem } from '../features/home/decorLogic'
+import { t } from '../i18n'
 
 export type Screen = 'loading' | 'title' | 'playing'
-
 export type ActionResult = 'ok' | 'cooldown' | 'no-save'
+export type Panel = 'shop' | 'bag' | 'wardrobe' | 'seeds'
+
+export interface Toast {
+  id: number
+  text: string
+  tone: 'info' | 'success' | 'warn'
+}
 
 /** Thời gian chờ (ms) giữa hai lần một hành động được cộng điểm. */
 const REWARD_COOLDOWN: Record<CatAction, number> = {
@@ -14,6 +25,8 @@ const REWARD_COOLDOWN: Record<CatAction, number> = {
   pet: 1200,
   talk: 2500,
 }
+
+const TOAST_MS = 2600
 
 interface GameState {
   screen: Screen
@@ -29,16 +42,46 @@ interface GameState {
   dirty: boolean
   lastRewardAt: Partial<Record<CatAction, number>>
 
+  // Trạng thái giao diện (không lưu)
+  location: Location
+  decorMode: boolean
+  selectedUid: string | null
+  panel: Panel | null
+  shopTab: string | null
+  /** Ô đất đang chọn để gieo hạt. */
+  seedPlot: number | null
+  toasts: Toast[]
+
   setExistingSave: (save: SaveData | null) => void
   startNewGame: (catName: string) => void
   continueGame: () => void
   backToTitle: () => void
-  tick: (seconds: number) => void
+  tick: (seconds: number, now?: number) => void
   /** Cộng chỉ số cho một hành động. Có cooldown cho vuốt ve và trò chuyện. */
   reward: (action: CatAction, now?: number) => ActionResult
   setActivity: (activity: CatActivity) => void
   setBusy: (busy: boolean) => void
   markSaved: (at: number) => void
+
+  buy: (itemId: string, qty?: number) => boolean
+  sell: (itemId: string, qty?: number) => boolean
+  plant: (plot: number, seedId: string) => boolean
+  water: (plot: number, now?: number) => boolean
+  harvest: (plot: number) => { cropId: string; qty: number } | null
+  placeItem: (itemId: string) => string | null
+  moveItem: (uid: string, x: number, y: number) => void
+  flipItem: (uid: string) => void
+  storeItem: (uid: string) => void
+  setSurface: (id: string) => boolean
+  equip: (slot: keyof Outfit, id: string | null) => boolean
+
+  setLocation: (location: Location) => void
+  setDecorMode: (on: boolean) => void
+  select: (uid: string | null) => void
+  openPanel: (panel: Panel, opts?: { shopTab?: string; seedPlot?: number }) => void
+  closePanel: () => void
+  toast: (text: string, tone?: Toast['tone']) => void
+  dismissToast: (id: number) => void
 }
 
 const COUNTER_KEY: Record<CatAction, keyof SaveData['stats']> = {
@@ -48,78 +91,204 @@ const COUNTER_KEY: Record<CatAction, keyof SaveData['stats']> = {
   talk: 'talks',
 }
 
-export const useGameStore = create<GameState>()((set, get) => ({
-  screen: 'loading',
-  existingSave: null,
-  save: null,
-  awayMs: 0,
-  activity: 'idle',
-  busy: false,
-  dirty: false,
-  lastRewardAt: {},
+const FAIL_TEXT: Partial<Record<FailReason, string>> = {
+  'not-enough-coins': t.toast.notEnoughCoins,
+  'already-owned': t.toast.alreadyOwned,
+  'not-in-inventory': t.toast.notInInventory,
+}
 
-  setExistingSave: (existingSave) => set({ existingSave, screen: 'title' }),
+let toastId = 0
 
-  startNewGame: (catName) =>
-    set({
-      save: createNewSave(catName),
-      awayMs: 0,
-      screen: 'playing',
-      activity: 'idle',
-      busy: false,
-      dirty: true,
-      lastRewardAt: {},
-    }),
+const UI_RESET = {
+  location: 'home' as Location,
+  decorMode: false,
+  selectedUid: null,
+  panel: null,
+  shopTab: null,
+  seedPlot: null,
+  toasts: [] as Toast[],
+}
 
-  continueGame: () => {
-    const { existingSave } = get()
-    if (!existingSave) return
-    set({
-      save: existingSave,
-      awayMs: Math.max(0, Date.now() - existingSave.lastPlayedAt),
-      screen: 'playing',
-      activity: 'idle',
-      busy: false,
-      dirty: false,
-      lastRewardAt: {},
-    })
-  },
+export const useGameStore = create<GameState>()((set, get) => {
+  /** Áp dụng kết quả của một thao tác thuần, báo lỗi nếu có. */
+  function commit<E>(result: Result<E>): result is Extract<Result<E>, { ok: true }> {
+    if (!result.ok) {
+      const text = FAIL_TEXT[result.reason]
+      if (text) get().toast(text, 'warn')
+      return false
+    }
+    set({ save: result.save, dirty: true })
+    return true
+  }
 
-  backToTitle: () => set((s) => ({ screen: 'title', existingSave: s.save ?? s.existingSave })),
+  const withSave = <E>(fn: (save: SaveData) => Result<E>): Result<E> | null => {
+    const { save } = get()
+    return save ? fn(save) : null
+  }
 
-  tick: (seconds) => {
-    const { save, activity } = get()
-    if (!save) return
-    const stats = tickStats(save.cat.stats, seconds, activity === 'sleeping')
-    set({ save: { ...save, cat: { ...save.cat, stats } }, dirty: true })
-  },
+  const loc = () => get().location
 
-  reward: (action, now = Date.now()) => {
-    const { save, lastRewardAt } = get()
-    if (!save) return 'no-save'
-    const last = lastRewardAt[action] ?? 0
-    if (now - last < REWARD_COOLDOWN[action]) return 'cooldown'
-    const result = applyAction(save.cat.stats, action)
-    const counter = COUNTER_KEY[action]
-    set({
-      save: {
-        ...save,
-        cat: { ...save.cat, stats: result.stats, bondPoints: save.cat.bondPoints + result.bond },
-        stats: { ...save.stats, [counter]: save.stats[counter] + 1 },
-      },
-      lastRewardAt: { ...lastRewardAt, [action]: now },
-      dirty: true,
-    })
-    return 'ok'
-  },
+  return {
+    screen: 'loading',
+    existingSave: null,
+    save: null,
+    awayMs: 0,
+    activity: 'idle',
+    busy: false,
+    dirty: false,
+    lastRewardAt: {},
+    ...UI_RESET,
 
-  setActivity: (activity) => {
-    if (get().activity !== activity) set({ activity })
-  },
-  setBusy: (busy) => {
-    if (get().busy !== busy) set({ busy })
-  },
+    setExistingSave: (existingSave) => set({ existingSave, screen: 'title' }),
 
-  markSaved: (at) =>
-    set((s) => (s.save ? { save: { ...s.save, lastPlayedAt: at }, dirty: false } : {})),
-}))
+    startNewGame: (catName) =>
+      set({
+        save: createNewSave(catName),
+        awayMs: 0,
+        screen: 'playing',
+        activity: 'idle',
+        busy: false,
+        dirty: true,
+        lastRewardAt: {},
+        ...UI_RESET,
+      }),
+
+    continueGame: () => {
+      const { existingSave } = get()
+      if (!existingSave) return
+      set({
+        save: existingSave,
+        awayMs: Math.max(0, Date.now() - existingSave.lastPlayedAt),
+        screen: 'playing',
+        activity: 'idle',
+        busy: false,
+        dirty: false,
+        lastRewardAt: {},
+        ...UI_RESET,
+      })
+    },
+
+    backToTitle: () => set((s) => ({ screen: 'title', existingSave: s.save ?? s.existingSave, ...UI_RESET })),
+
+    tick: (seconds, now = Date.now()) => {
+      const { save, activity } = get()
+      if (!save) return
+      const stats = tickStats(save.cat.stats, seconds, activity === 'sleeping')
+      const plots = growAll(save.garden.plots, now)
+      set({
+        save: {
+          ...save,
+          cat: { ...save.cat, stats },
+          garden: plots === save.garden.plots ? save.garden : { ...save.garden, plots },
+        },
+        dirty: true,
+      })
+    },
+
+    reward: (action, now = Date.now()) => {
+      const { save, lastRewardAt } = get()
+      if (!save) return 'no-save'
+      const last = lastRewardAt[action] ?? 0
+      if (now - last < REWARD_COOLDOWN[action]) return 'cooldown'
+      const result = applyAction(save.cat.stats, action)
+      const counter = COUNTER_KEY[action]
+      const bondPoints = save.cat.bondPoints + result.bond
+      const before = bondLevel(save.cat.bondPoints).level
+      const after = bondLevel(bondPoints).level
+      // Lên cấp thân thiết: mèo "tặng" xu hoa.
+      const gift = after > before ? after * LEVEL_UP_COINS_PER_LEVEL : 0
+      set({
+        save: {
+          ...save,
+          coins: save.coins + gift,
+          cat: { ...save.cat, stats: result.stats, bondPoints },
+          stats: { ...save.stats, [counter]: save.stats[counter] + 1 },
+        },
+        lastRewardAt: { ...lastRewardAt, [action]: now },
+        dirty: true,
+      })
+      if (gift > 0) get().toast(t.toast.levelUp(save.cat.name, after, gift), 'success')
+      return 'ok'
+    },
+
+    setActivity: (activity) => {
+      if (get().activity !== activity) set({ activity })
+    },
+    setBusy: (busy) => {
+      if (get().busy !== busy) set({ busy })
+    },
+
+    markSaved: (at) => set((s) => (s.save ? { save: { ...s.save, lastPlayedAt: at }, dirty: false } : {})),
+
+    // ---------- Cửa hàng ----------
+    buy: (itemId, qty = 1) => {
+      const r = withSave((s) => buy(s, itemId, qty))
+      return !!r && commit(r)
+    },
+    sell: (itemId, qty = 1) => {
+      const r = withSave((s) => sell(s, itemId, qty))
+      if (!r || !commit(r)) return false
+      get().toast(t.toast.sold(r.earned), 'success')
+      return true
+    },
+
+    // ---------- Vườn ----------
+    plant: (plot, seedId) => {
+      const r = withSave((s) => plant(s, plot, seedId))
+      return !!r && commit(r)
+    },
+    water: (plot, now = Date.now()) => {
+      const r = withSave((s) => water(s, plot, now))
+      return !!r && commit(r)
+    },
+    harvest: (plot) => {
+      const r = withSave((s) => harvest(s, plot))
+      if (!r || !commit(r)) return null
+      return { cropId: r.cropId, qty: r.qty }
+    },
+
+    // ---------- Trang trí ----------
+    placeItem: (itemId) => {
+      const r = withSave((s) => placeFromInventory(s, loc(), itemId))
+      if (!r || !commit(r)) return null
+      set({ decorMode: true, selectedUid: r.uid })
+      return r.uid
+    },
+    moveItem: (uid, x, y) => {
+      const r = withSave((s) => moveItem(s, loc(), uid, x, y))
+      if (r) commit(r)
+    },
+    flipItem: (uid) => {
+      const r = withSave((s) => flipItem(s, loc(), uid))
+      if (r) commit(r)
+    },
+    storeItem: (uid) => {
+      const r = withSave((s) => storeItem(s, loc(), uid))
+      if (r && commit(r)) set({ selectedUid: null })
+    },
+    setSurface: (id) => {
+      const r = withSave((s) => setSurface(s, id))
+      return !!r && commit(r)
+    },
+    equip: (slot, id) => {
+      const r = withSave((s) => equip(s, slot, id))
+      return !!r && commit(r)
+    },
+
+    // ---------- Giao diện ----------
+    setLocation: (location) => {
+      if (get().location === location) return
+      set({ location, decorMode: false, selectedUid: null, panel: null, busy: false })
+    },
+    setDecorMode: (on) => set({ decorMode: on, selectedUid: null, panel: null }),
+    select: (uid) => set({ selectedUid: uid }),
+    openPanel: (panel, opts) => set({ panel, shopTab: opts?.shopTab ?? null, seedPlot: opts?.seedPlot ?? null }),
+    closePanel: () => set({ panel: null, seedPlot: null }),
+    toast: (text, tone = 'info') => {
+      const id = ++toastId
+      set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, tone }] }))
+      setTimeout(() => get().dismissToast(id), TOAST_MS)
+    },
+    dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),
+  }
+})

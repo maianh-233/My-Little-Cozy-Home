@@ -11,6 +11,7 @@ const BARS = [
 /** Bảng thông tin mèo: tên, mức thân thiết và 3 chỉ số. */
 export function StatusPanel() {
   const cat = useGameStore((s) => s.save?.cat)
+  const coins = useGameStore((s) => s.save?.coins ?? 0)
   if (!cat) return null
   const bond = bondLevel(cat.bondPoints)
 
@@ -44,6 +45,11 @@ export function StatusPanel() {
           </li>
         ))}
       </ul>
+
+      <p className="mt-2.5 flex items-center justify-between rounded-full bg-butter/70 px-3 py-1 text-sm font-extrabold" title={t.coins}>
+        <span>🌼 {t.coins}</span>
+        <span>{coins}</span>
+      </p>
     </section>
   )
 }

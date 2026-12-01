@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { FLOOR, RES } from '../config/constants'
+import { RES, type SceneLayout } from '../config/constants'
 
 const RADIUS = 26
 /** Hệ số ma sát: vận tốc còn lại sau 1 giây. */
@@ -16,7 +16,13 @@ export class Yarn {
   /** Gọi khi người chơi vừa ném cuộn len. */
   onThrown: (() => void) | null = null
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    private readonly bounds: SceneLayout['floor'],
+  ) {
+    const FLOOR = bounds
     this.img = scene.add.image(x, y, 'yarn').setOrigin(0.5, 0.88).setScale(1 / RES)
     this.img.setInteractive({ draggable: true, useHandCursor: true })
 
@@ -67,6 +73,7 @@ export class Yarn {
 
   /** Ném cuộn len tới một điểm ngẫu nhiên trên sàn. */
   throwRandom(): void {
+    const FLOOR = this.bounds
     const tx = Phaser.Math.Between(FLOOR.left + 80, FLOOR.right - 80)
     const ty = Phaser.Math.Between(FLOOR.top + 10, FLOOR.bottom - 10)
     // Quãng đường lăn ≈ v / ln(1/friction), suy ra vận tốc cần thiết.
@@ -76,6 +83,7 @@ export class Yarn {
 
   update(dt: number): void {
     if (this.dragging) return
+    const FLOOR = this.bounds
     // Nếu được thả lơ lửng trên tường, rơi nhẹ xuống sàn.
     if (this.img.y < FLOOR.top) this.vy = Math.max(this.vy, 260)
     if (this.speed < 4) {

@@ -30,7 +30,7 @@ export const vi = {
 
   activity: {
     idle: (n: string) => `${n} đang thư giãn`,
-    walking: (n: string) => `${n} đang dạo quanh nhà`,
+    walking: (n: string) => `${n} đang đi dạo`,
     sitting: (n: string) => `${n} đang ngồi ngắm cảnh`,
     sleeping: (n: string) => `${n} đang ngủ ngon 💤`,
     eating: (n: string) => `${n} đang ăn ngon lành`,
@@ -47,6 +47,94 @@ export const vi = {
   menu: {
     home: 'Màn hình chính',
     saved: 'Đã lưu ♡',
+    house: 'Nhà',
+    garden: 'Vườn',
+    shop: 'Cửa hàng',
+    bag: 'Túi đồ',
+    wardrobe: 'Tủ đồ',
+    decor: 'Trang trí',
+  },
+
+  coins: 'Xu hoa',
+  close: 'Đóng',
+  owned: 'Đã có',
+  using: 'Đang dùng',
+  use: 'Dùng',
+  buy: 'Mua',
+  sell: 'Bán',
+  sellAll: 'Bán hết',
+  place: 'Đặt',
+  empty: 'Chưa có gì ở đây cả ♡',
+
+  shop: {
+    title: 'Cửa hàng nhỏ',
+    tabs: {
+      seed: 'Hạt giống',
+      furniture: 'Nội thất',
+      surface: 'Tường & Sàn',
+      garden: 'Đồ vườn',
+      outfit: 'Trang phục',
+      sell: 'Bán nông sản',
+    },
+    sellHint: 'Bán hoa và rau củ bạn trồng để có thêm xu hoa 🌼',
+  },
+
+  bag: {
+    title: 'Túi đồ',
+    tabs: {
+      seed: 'Hạt giống',
+      crop: 'Nông sản',
+      furniture: 'Nội thất',
+      garden: 'Đồ vườn',
+      collection: 'Bộ sưu tập',
+    },
+    collectionHint: (n: number, total: number) => `Đã sưu tập ${n}/${total} loại cây`,
+    unknown: '???',
+  },
+
+  wardrobe: {
+    title: 'Tủ đồ của mèo',
+    hat: 'Trên đầu',
+    neck: 'Ở cổ',
+    none: 'Không đeo',
+    buyMore: 'Mua thêm ở cửa hàng',
+  },
+
+  seeds: {
+    title: 'Chọn hạt để gieo',
+    none: 'Bạn chưa có hạt giống nào.',
+    goShop: 'Ghé cửa hàng',
+  },
+
+  decor: {
+    title: 'Trang trí',
+    done: 'Xong',
+    flip: 'Lật',
+    store: 'Cất vào túi',
+    hint: 'Kéo đồ vật để di chuyển, bấm để chọn',
+    yourItems: 'Đồ của bạn',
+    wallpaper: 'Giấy dán tường',
+    floor: 'Sàn nhà',
+    noItems: 'Hết đồ trong túi rồi. Ghé cửa hàng nhé!',
+  },
+
+  garden: {
+    growing: (s: number) => (s >= 60 ? `Còn ${Math.ceil(s / 60)} phút ⏳` : `Còn ${s} giây ⏳`),
+    needsWater: 'Tưới nước cho cây nhé 💧',
+    toHouse: 'Vào nhà',
+  },
+
+  toast: {
+    notEnoughCoins: 'Chưa đủ xu hoa rồi 🌼',
+    alreadyOwned: 'Bạn đã có món này rồi ♡',
+    notInInventory: 'Trong túi không còn món này',
+    bought: (name: string) => `Đã mua ${name} ♡`,
+    sold: (coins: number) => `+${coins} xu hoa 🌼`,
+    harvested: (qty: number, name: string) => `Thu hoạch ${qty} ${name}! 🧺`,
+    planted: (name: string) => `Đã gieo ${name} 🌱`,
+    newDiscovery: (name: string) => `Sưu tập mới: ${name} ✨`,
+    levelUp: (cat: string, level: number, coins: number) =>
+      `${cat} thân với bạn hơn rồi! Cấp ${level} 💗 +${coins} xu hoa`,
   },
 } as const
 

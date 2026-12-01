@@ -2,6 +2,13 @@ import { useEffect, useState } from 'react'
 import { PhaserGame } from './PhaserGame'
 import { StatusPanel } from './StatusPanel'
 import { ActionBar, ActivityPill } from './ActionBar'
+import { MenuBar } from './MenuBar'
+import { DecorPanel } from './DecorPanel'
+import { Toasts } from './Toasts'
+import { ShopModal } from '../shop/ShopModal'
+import { BagModal } from '../inventory/BagModal'
+import { SeedPicker } from '../inventory/SeedPicker'
+import { WardrobeModal } from '../dialogs/WardrobeModal'
 import { useGameStore } from '../../stores/gameStore'
 import { saveNow } from '../../services/autosave'
 import { gameBus } from '../../utils/eventBus'
@@ -13,6 +20,8 @@ export function GameScreen() {
   const [ready, setReady] = useState(false)
   const [showHints, setShowHints] = useState(true)
   const backToTitle = useGameStore((s) => s.backToTitle)
+  const decorMode = useGameStore((s) => s.decorMode)
+  const panel = useGameStore((s) => s.panel)
   const saved = useSavedFlash()
 
   useEffect(() => gameBus.on('ready', () => setReady(true)), [])
@@ -23,7 +32,7 @@ export function GameScreen() {
     return () => clearTimeout(id)
   }, [ready])
 
-  const goHome = async () => {
+  const exit = async () => {
     await saveNow()
     backToTitle()
   }
@@ -43,15 +52,7 @@ export function GameScreen() {
           <div className="flex items-start justify-between gap-3">
             <StatusPanel />
             <div className="flex flex-col items-end gap-2">
-              <button
-                type="button"
-                onClick={goHome}
-                title={t.menu.home}
-                aria-label={t.menu.home}
-                className="pointer-events-auto grid size-12 cursor-pointer place-items-center rounded-full bg-cream/90 text-2xl shadow-cozy ring-2 ring-white transition hover:-translate-y-0.5 active:translate-y-0.5"
-              >
-                🏠
-              </button>
+              <MenuBar onExit={exit} />
               <span
                 className={`rounded-full bg-mint px-3 py-1 text-xs font-extrabold shadow-cozy transition-opacity duration-500 ${saved ? 'opacity-100' : 'opacity-0'}`}
                 aria-live="polite"
@@ -61,25 +62,41 @@ export function GameScreen() {
             </div>
           </div>
 
-          {/* Giữa phía trên: trạng thái mèo và gợi ý, để không che sàn nhà. */}
-          <div className="absolute left-1/2 top-3 hidden -translate-x-1/2 flex-col items-center gap-1.5 sm:top-4 md:flex">
-            <ActivityPill />
-            {showHints && (
-              <ul className="animate-pop-in space-y-1 text-center text-sm font-bold text-cocoa">
+          {/* Giữa phía trên: trạng thái mèo, gợi ý và thông báo, để không che sàn nhà. */}
+          <div className="absolute left-1/2 top-3 flex -translate-x-1/2 flex-col items-center gap-1.5 sm:top-4 max-xl:top-28 short:top-2">
+            <div className="hidden md:block short:hidden">
+              <ActivityPill />
+            </div>
+            {showHints && !decorMode && (
+              <ul className="hidden animate-pop-in space-y-1 text-center text-sm font-bold text-cocoa md:block">
                 <li className="rounded-full bg-white/80 px-4 py-1 shadow-cozy">✨ {t.hints.pet}</li>
                 <li className="rounded-full bg-white/80 px-4 py-1 shadow-cozy">🧶 {t.hints.yarn}</li>
               </ul>
             )}
+            <Toasts />
           </div>
 
-          <div className="flex flex-col items-center gap-2 short:absolute short:right-2 short:top-1/2 short:-translate-y-1/2">
-            <div className="md:hidden short:hidden">
-              <ActivityPill />
-            </div>
-            <ActionBar />
+          <div
+            className={`flex flex-col items-center gap-2 ${decorMode ? '' : 'short:absolute short:right-2 short:top-1/2 short:-translate-y-1/2'}`}
+          >
+            {decorMode ? (
+              <DecorPanel />
+            ) : (
+              <>
+                <div className="md:hidden short:hidden">
+                  <ActivityPill />
+                </div>
+                <ActionBar />
+              </>
+            )}
           </div>
         </div>
       )}
+
+      {panel === 'shop' && <ShopModal />}
+      {panel === 'bag' && <BagModal />}
+      {panel === 'wardrobe' && <WardrobeModal />}
+      {panel === 'seeds' && <SeedPicker />}
     </main>
   )
 }

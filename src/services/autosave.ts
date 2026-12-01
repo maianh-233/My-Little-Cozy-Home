@@ -1,5 +1,6 @@
 import { useGameStore } from '../stores/gameStore'
 import { saveGame } from './saveService'
+import type { Plot } from '../types/game'
 
 const PERIODIC_SAVE_MS = 20_000
 const IMPORTANT_SAVE_DELAY_MS = 600
@@ -26,6 +27,12 @@ export function saveSoon(): void {
   importantTimer = setTimeout(() => void saveNow(), IMPORTANT_SAVE_DELAY_MS)
 }
 
+/** Người chơi gieo hạt hoặc tưới cây (khác với cây tự lớn theo thời gian). */
+function plotsChangedByPlayer(a: Plot[], b: Plot[]): boolean {
+  if (a === b) return false
+  return a.some((p, i) => p.cropId !== b[i]?.cropId || (p.watered && !b[i]?.watered))
+}
+
 /** Bật tự động lưu. Trả về hàm tắt. */
 export function startAutosave(): () => void {
   const interval = setInterval(() => void saveNow(), PERIODIC_SAVE_MS)
@@ -34,7 +41,26 @@ export function startAutosave(): () => void {
   }
   document.addEventListener('visibilitychange', onHide)
   window.addEventListener('pagehide', onHide)
+  // Thay đổi quan trọng (mua bán, trồng cây, trang trí, thay đồ) thì lưu ngay.
+  const unsub = useGameStore.subscribe((now, prev) => {
+    const a = now.save
+    const b = prev.save
+    if (!a || !b || a === b) return
+    if (
+      a.coins !== b.coins ||
+      a.inventory !== b.inventory ||
+      a.owned !== b.owned ||
+      a.home !== b.home ||
+      a.garden.placed !== b.garden.placed ||
+      a.outfit !== b.outfit ||
+      a.discovered !== b.discovered ||
+      plotsChangedByPlayer(a.garden.plots, b.garden.plots)
+    ) {
+      saveSoon()
+    }
+  })
   return () => {
+    unsub()
     clearInterval(interval)
     clearTimeout(importantTimer)
     document.removeEventListener('visibilitychange', onHide)

@@ -2,15 +2,16 @@ import Phaser from 'phaser'
 import type { CatAnim } from '../art/catArt'
 import type { Cat } from '../entities/Cat'
 import type { Yarn } from '../entities/Yarn'
-import { FLOOR, SPOTS } from '../config/constants'
+import type { Point, SceneLayout } from '../config/constants'
 import type { CatActivity, CatCommand } from '../../types/game'
 import { useGameStore } from '../../stores/gameStore'
 import { bondLevel, dominantNeed } from '../../features/cat/catLogic'
-import { FEED_LINES, PET_LINES, PLAY_LINES, SLEEP_PET_LINES, pick, talkLine } from '../../features/cat/catDialogues'
+import { FEED_LINES, PET_LINES, PLAY_LINES, SLEEP_PET_LINES, WATCH_LINES, pick, talkLine } from '../../features/cat/catDialogues'
 import { saveSoon } from '../../services/autosave'
 
 /** Những gì bộ não cần từ cảnh game. */
 export interface CatWorld {
+  layout: SceneLayout
   cat: Cat
   yarn: Yarn
   say(text: string, ms?: number): void
@@ -19,6 +20,8 @@ export interface CatWorld {
   zzz(): void
   crumbs(): void
   setBowlFull(full: boolean): void
+  /** Thứ gì đó đáng ngắm (ví dụ bướm), nếu có. */
+  watchTarget?(): Point | null
 }
 
 type Step =
@@ -122,7 +125,7 @@ export class CatBrain {
     this.w.setBowlFull(true)
     const { cat } = this.w
     this.interrupt([
-      { kind: 'walk', x: SPOTS.bowl.x - 50, y: SPOTS.bowl.y - 4, run: true, activity: 'eating' },
+      { kind: 'walk', x: this.w.layout.spots.bowl.x - 50, y: this.w.layout.spots.bowl.y - 4, run: true, activity: 'eating' },
       { kind: 'call', fn: () => cat.face(1) },
       { kind: 'pose', anim: 'eat', seconds: 3.4, activity: 'eating' },
       {
@@ -173,8 +176,17 @@ export class CatBrain {
   comeTo(x: number, y: number): void {
     if (this.busy || this.sleeping) return
     this.interrupt([
-      { kind: 'walk', x: clampX(x), y: clampY(y) },
+      { kind: 'walk', x: this.clampX(x), y: this.clampY(y) },
       { kind: 'pose', anim: 'sit', seconds: 3, activity: 'sitting' },
+    ])
+  }
+
+  /** Mèo vui lây khi người chơi làm được gì đó (ví dụ thu hoạch). */
+  cheer(): void {
+    if (this.busy || this.sleeping) return
+    this.interrupt([
+      { kind: 'call', fn: () => this.w.cat.hop() },
+      { kind: 'pose', anim: 'happy', seconds: 1.2, activity: 'idle' },
     ])
   }
 
@@ -234,8 +246,8 @@ export class CatBrain {
         return cat.moveToward(step.x, step.y, step.run ? RUN_SPEED : WALK_SPEED, dt)
       case 'chase': {
         const side = cat.x < yarn.x ? -1 : 1
-        const tx = clampX(yarn.x + side * 52)
-        const ty = clampY(yarn.y)
+        const tx = this.clampX(yarn.x + side * 52)
+        const ty = this.clampY(yarn.y)
         const arrived = cat.moveToward(tx, ty, RUN_SPEED, dt)
         if (arrived) cat.face(yarn.x >= cat.x ? 1 : -1)
         return (arrived && yarn.speed < 120) || this.elapsed > CHASE_TIMEOUT
@@ -283,9 +295,19 @@ export class CatBrain {
     if (need === 'hungry' && this.clock - this.lastHungryHint > 30) {
       this.lastHungryHint = this.clock
       this.steps.push(
-        { kind: 'walk', x: SPOTS.bowl.x - 90, y: SPOTS.bowl.y - 10 },
+        { kind: 'walk', x: this.w.layout.spots.bowl.x - 90, y: this.w.layout.spots.bowl.y - 10 },
         { kind: 'call', fn: () => { this.w.cat.face(1); this.w.say(talkLine('hungry', 1)) } },
         { kind: 'pose', anim: 'sit', seconds: 6, activity: 'sitting' },
+      )
+      return
+    }
+
+    // Có bướm bay gần thì thỉnh thoảng ngồi ngắm.
+    const target = this.w.watchTarget?.()
+    if (target && Math.random() < 0.25) {
+      this.steps.push(
+        { kind: 'call', fn: () => { this.w.cat.face(target.x >= this.w.cat.x ? 1 : -1); if (Math.random() < 0.5) this.w.say(pick(WATCH_LINES), 2200) } },
+        { kind: 'pose', anim: 'sit', seconds: Phaser.Math.FloatBetween(3, 5), activity: 'sitting' },
       )
       return
     }
@@ -293,7 +315,7 @@ export class CatBrain {
     const r = Math.random()
     if (r < 0.36) {
       this.steps.push(
-        { kind: 'walk', x: randX(), y: randY() },
+        { kind: 'walk', x: this.randX(), y: this.randY() },
         { kind: 'pose', anim: 'idle', seconds: Phaser.Math.FloatBetween(1.5, 3), activity: 'idle' },
       )
     } else if (r < 0.58) {
@@ -322,16 +344,28 @@ export class CatBrain {
 
   private queueNap(): void {
     this.steps.push(
-      { kind: 'walk', x: SPOTS.bed.x, y: SPOTS.bed.y - 6, activity: 'walking' },
+      { kind: 'walk', x: this.w.layout.spots.bed.x, y: this.w.layout.spots.bed.y - 6, activity: 'walking' },
       { kind: 'call', fn: () => this.w.cat.face(1) },
       { kind: 'sleep' },
       { kind: 'pose', anim: 'sit', seconds: 1.5, activity: 'sitting' },
-      { kind: 'walk', x: SPOTS.bed.x + 130, y: clampY(SPOTS.bed.y + 20) },
+      { kind: 'walk', x: this.w.layout.spots.bed.x + 130, y: this.clampY(this.w.layout.spots.bed.y + 20) },
     )
   }
-}
 
-const clampX = (x: number) => Phaser.Math.Clamp(x, FLOOR.left, FLOOR.right)
-const clampY = (y: number) => Phaser.Math.Clamp(y, FLOOR.top, FLOOR.bottom)
-const randX = () => Phaser.Math.Between(FLOOR.left + 40, FLOOR.right - 40)
-const randY = () => Phaser.Math.Between(FLOOR.top + 10, FLOOR.bottom - 10)
+  private clampX(x: number) {
+    const f = this.w.layout.floor
+    return Phaser.Math.Clamp(x, f.left, f.right)
+  }
+  private clampY(y: number) {
+    const f = this.w.layout.floor
+    return Phaser.Math.Clamp(y, f.top, f.bottom)
+  }
+  private randX() {
+    const f = this.w.layout.floor
+    return Phaser.Math.Between(f.left + 40, f.right - 40)
+  }
+  private randY() {
+    const f = this.w.layout.floor
+    return Phaser.Math.Between(f.top + 10, f.bottom - 10)
+  }
+}
