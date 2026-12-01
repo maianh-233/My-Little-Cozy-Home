@@ -3,6 +3,7 @@ import { useGameStore } from '../../stores/gameStore'
 import { CAT_FRAMES } from '../../game/art/catArt'
 import { svgDataUri } from '../../game/art/palette'
 import { CozyButton } from '../common/CozyButton'
+import { ImportSaveButton } from './BackupControls'
 import { t } from '../../i18n'
 
 const CAT_IMG = svgDataUri(CAT_FRAMES.petted_0)
@@ -64,6 +65,7 @@ export function TitleScreen() {
                 >
                   {t.newGame}
                 </CozyButton>
+                <ImportSaveButton variant="ghost" label={t.backup.importShort} className="px-4 py-1.5 text-sm" />
               </>
             )}
 

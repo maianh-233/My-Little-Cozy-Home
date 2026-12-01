@@ -1,6 +1,7 @@
 import { useGameStore } from '../../stores/gameStore'
 import { Modal } from '../common/Modal'
 import { CozyButton } from '../common/CozyButton'
+import { ExportSaveButton, ImportSaveButton } from './BackupControls'
 import { t } from '../../i18n'
 
 /** Cài đặt âm thanh và thoát về màn hình chính. */
@@ -30,6 +31,9 @@ export function SettingsModal({ onExit }: { onExit: () => void }) {
         <Slider label={`🎵 ${t.settings.music}`} value={settings.musicVolume} disabled={!settings.soundOn} onChange={(v) => setSettings({ musicVolume: v })} />
         <Slider label={`✨ ${t.settings.sfx}`} value={settings.sfxVolume} disabled={!settings.soundOn} onChange={(v) => setSettings({ sfxVolume: v })} />
         <div className="flex flex-col items-center gap-3 border-t-2 border-beige pt-4 text-center">
+          <ExportSaveButton className="w-64 text-base" />
+          <ImportSaveButton className="w-64 text-base" />
+          <p className="max-w-xs text-xs font-bold text-cocoa-soft">{t.backup.hint}</p>
           <CozyButton variant="secondary" className="w-64 text-base" onClick={() => setTour(true)}>
             📖 {t.settings.tour}
           </CozyButton>

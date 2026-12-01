@@ -77,12 +77,15 @@ interface GameState {
   startNewGame: (catName: string) => void
   continueGame: () => void
   backToTitle: () => void
+  /** Đã khôi phục từ file: về màn hình chính, sẵn sàng "Về với ..." bản vừa nhập. */
+  restoredFromBackup: (save: SaveData) => void
   tick: (seconds: number, now?: number) => void
   /** Cộng chỉ số cho một hành động. Có cooldown cho vuốt ve và trò chuyện. */
   reward: (action: CatAction, now?: number) => ActionResult
   setActivity: (activity: CatActivity) => void
   setBusy: (busy: boolean) => void
-  markSaved: (at: number) => void
+  /** Đã lưu xong bản `saved`. Nếu dữ liệu đổi trong lúc ghi thì vẫn giữ cờ dirty. */
+  markSaved: (at: number, saved: SaveData) => void
 
   buy: (itemId: string, qty?: number) => boolean
   sell: (itemId: string, qty?: number) => boolean
@@ -208,6 +211,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     },
 
     backToTitle: () => set((s) => ({ screen: 'title', existingSave: s.save ?? s.existingSave, ...UI_RESET })),
+    restoredFromBackup: (save) => set({ screen: 'title', existingSave: save, save: null, dirty: false, ...UI_RESET }),
 
     tick: (seconds, now = Date.now()) => {
       const { save, activity } = get()
@@ -260,7 +264,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (get().busy !== busy) set({ busy })
     },
 
-    markSaved: (at) => set((s) => (s.save ? { save: { ...s.save, lastPlayedAt: at }, dirty: false } : {})),
+    markSaved: (at, saved) => set((s) => (s.save ? { save: { ...s.save, lastPlayedAt: at }, dirty: s.dirty && s.save !== saved } : {})),
 
     // ---------- Cửa hàng ----------
     buy: (itemId, qty = 1) => {

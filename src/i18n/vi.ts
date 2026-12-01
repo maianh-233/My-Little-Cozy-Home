@@ -298,6 +298,26 @@ export const vi = {
     moreHint: 'Trên màn hình nhỏ, các chức năng nằm trong nút ☰ Thêm.',
   },
 
+  backup: {
+    export: 'Sao lưu ra file',
+    import: 'Khôi phục từ file',
+    importShort: 'Mở file sao lưu',
+    exported: 'Đã tải file sao lưu ♡',
+    exportFailed: 'Chưa tạo được file sao lưu, thử lại nhé',
+    confirm: (name: string, photos: number) =>
+      `Thay ngôi nhà hiện tại bằng nhà của ${name} trong file${photos ? ` (kèm ${photos} ảnh)` : ''}? Nhà hiện tại sẽ bị thay thế.`,
+    confirmYes: 'Khôi phục',
+    cancel: 'Thôi',
+    restored: (name: string) => `Đã khôi phục nhà của ${name} ♡`,
+    failed: 'Chưa lưu được vào máy, thử lại nhé',
+    errors: {
+      'too-big': 'File quá lớn, có lẽ không phải file sao lưu.',
+      'not-json': 'File này không đọc được. Hãy chọn file .json đã sao lưu từ game.',
+      'not-backup': 'File này không phải bản sao lưu của My Little Cozy Home.',
+    },
+    hint: 'File sao lưu gồm bé mèo, đồ đạc, khu vườn và ảnh trong album. Dùng để chuyển sang máy khác.',
+  },
+
   settings: {
     title: 'Cài đặt',
     tour: 'Xem lại hướng dẫn',

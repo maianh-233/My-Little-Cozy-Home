@@ -5,20 +5,27 @@ import type { Plot } from '../types/game'
 const PERIODIC_SAVE_MS = 20_000
 const IMPORTANT_SAVE_DELAY_MS = 600
 
-let saving = false
+let inFlight: Promise<void> | null = null
 let importantTimer: ReturnType<typeof setTimeout> | undefined
 
-/** Lưu ngay nếu có thay đổi. */
-export async function saveNow(): Promise<void> {
+/**
+ * Lưu ngay nếu có thay đổi.
+ * Nếu đang có lần lưu khác chạy dở thì chờ nó xong rồi lưu tiếp bản mới nhất,
+ * để thao tác như thoát game không bỏ sót thay đổi cuối cùng.
+ */
+export function saveNow(): Promise<void> {
+  if (inFlight) return inFlight.then(saveNow)
   const { save, dirty, screen, markSaved } = useGameStore.getState()
-  if (!save || !dirty || screen !== 'playing' || saving) return
-  saving = true
+  if (!save || !dirty || screen !== 'playing') return Promise.resolve()
   const at = Date.now()
-  try {
-    if (await saveGame({ ...save, lastPlayedAt: at })) markSaved(at)
-  } finally {
-    saving = false
-  }
+  inFlight = (async () => {
+    try {
+      if (await saveGame({ ...save, lastPlayedAt: at })) markSaved(at, save)
+    } finally {
+      inFlight = null
+    }
+  })()
+  return inFlight
 }
 
 /** Gọi sau một hành động quan trọng (cho ăn, chơi…): lưu gần như ngay lập tức. */
