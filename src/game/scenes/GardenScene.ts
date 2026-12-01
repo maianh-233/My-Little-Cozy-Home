@@ -4,6 +4,7 @@ import { GardenPlots } from '../systems/GardenPlots'
 import { Butterflies, fenceBird } from '../entities/Critters'
 import { floatText, harvestPop, sparkles, waterDrops } from '../interactions/effects'
 import { WeatherLayer } from '../systems/WeatherLayer'
+import { AmbienceLayer } from '../systems/AmbienceLayer'
 import { sfx } from '../../services/audio'
 import { GARDEN_GROUND_TOP } from '../art/itemArt'
 import { RES, type Point } from '../config/constants'
@@ -50,7 +51,18 @@ export class GardenScene extends LivingScene {
       else floatText(this, x, y - 30, `🦋 ${species.name}`)
     })
     fenceBird(this, GARDEN_GROUND_TOP - 52)
-    new WeatherLayer(this, 'outdoor', undefined, (w) => this.butterflies.setHidden(w === 'rain'))
+    // Bướm trốn khi trời mưa và đi ngủ ban đêm.
+    let rain = false
+    let night = false
+    const updateButterflies = () => this.butterflies.setHidden(rain || night)
+    new WeatherLayer(this, 'outdoor', undefined, (w) => {
+      rain = w === 'rain'
+      updateButterflies()
+    })
+    new AmbienceLayer(this, 'garden', 'outdoor', undefined, (phase) => {
+      night = phase === 'night'
+      updateButterflies()
+    })
     this.plots.sync(store().save?.garden.plots ?? [], Date.now())
   }
 

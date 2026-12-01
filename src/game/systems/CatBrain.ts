@@ -9,6 +9,7 @@ import { bondLevel, dominantNeed } from '../../features/cat/catLogic'
 import { FEED_LINES, PET_LINES, PLAY_LINES, SLEEP_PET_LINES, TREAT_LINES, WATCH_LINES, pick, talkLine } from '../../features/cat/catDialogues'
 import { saveSoon } from '../../services/autosave'
 import { sfx } from '../../services/audio'
+import { dayPhaseAt, seasonalLines } from '../../features/seasons/seasons'
 
 /** Những gì bộ não cần từ cảnh game. */
 export interface CatWorld {
@@ -115,7 +116,7 @@ export class CatBrain {
     if (!s) return
     store().reward('talk')
     sfx('meow')
-    const line = talkLine(dominantNeed(s.cat.stats), bondLevel(s.cat.bondPoints).level)
+    const line = talkLine(dominantNeed(s.cat.stats), bondLevel(s.cat.bondPoints).level, Math.random, seasonalLines(new Date()))
     this.interrupt([
       { kind: 'call', fn: () => this.w.say(line, 3200) },
       { kind: 'pose', anim: 'talk', seconds: 1.6, activity: 'talking' },
@@ -334,7 +335,11 @@ export class CatBrain {
     }
 
     const r = Math.random()
-    if (r < 0.36) {
+    // Ban đêm mèo lười đi lại và hay ngủ hơn.
+    const night = dayPhaseAt(new Date()) === 'night'
+    if (night && r < 0.3 && stats.energy < 92) {
+      this.queueNap()
+    } else if (r < 0.36) {
       this.steps.push(
         { kind: 'walk', x: this.randX(), y: this.randY() },
         { kind: 'pose', anim: 'idle', seconds: Phaser.Math.FloatBetween(1.5, 3), activity: 'idle' },
@@ -354,7 +359,7 @@ export class CatBrain {
         { kind: 'pose', anim: 'happy', seconds: 1, activity: 'playing' },
       )
     } else {
-      const line = talkLine(need, bondLevel(save.cat.bondPoints).level)
+      const line = talkLine(need, bondLevel(save.cat.bondPoints).level, Math.random, seasonalLines(new Date()))
       this.steps.push(
         { kind: 'call', fn: () => this.w.say(line) },
         { kind: 'pose', anim: 'talk', seconds: 1.4, activity: 'idle' },

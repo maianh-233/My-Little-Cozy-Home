@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { PROP_TEXTURES } from '../art/propsArt'
+import { FESTIVAL_TEXTURES } from '../art/festivalArt'
 import { floorSvg, ROOM_FIXED_SVG, wallpaperSvg } from '../art/roomArt'
 import { gameItemTextures } from '../art/itemArt'
 import { loadSvgTextures } from '../art/loadSvgTextures'
@@ -27,6 +28,7 @@ export class BootScene extends Phaser.Scene {
           [wallKey(wallpaper)]: wallpaperSvg(wallpaper),
           [floorKey(floor)]: floorSvg(floor),
           ...PROP_TEXTURES,
+          ...FESTIVAL_TEXTURES,
           ...gameItemTextures(),
         },
         RES,

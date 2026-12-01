@@ -11,6 +11,7 @@ import { useGameStore } from '../../stores/gameStore'
 import { saveNow } from '../../services/autosave'
 import { gameBus } from '../../utils/eventBus'
 import { PHONE_PORTRAIT, TOUCH, useMediaQuery } from '../../hooks/useMediaQuery'
+import { festivalAt, FESTIVAL_ICON, type FestivalId } from '../../features/seasons/seasons'
 import { t } from '../../i18n'
 
 // Các hộp thoại chỉ được tải khi mở lần đầu, để vào game nhanh hơn.
@@ -29,6 +30,9 @@ const PhotoMode = lazy(() => import('../photo/PhotoMode').then((m) => ({ default
 
 const HINT_MS = 9000
 
+/** Mùa lễ đã chào trong phiên chơi này (chỉ chào một lần). */
+let greetedFestival: FestivalId | null = null
+
 export function GameScreen() {
   const [ready, setReady] = useState(false)
   const [showHints, setShowHints] = useState(true)
@@ -46,6 +50,17 @@ export function GameScreen() {
   useEffect(() => {
     if (!ready) return
     const id = setTimeout(() => setShowHints(false), HINT_MS)
+    return () => clearTimeout(id)
+  }, [ready])
+
+  // Chào mùa lễ (Noel, Tết, Trung thu) khi vào game.
+  useEffect(() => {
+    const festival = festivalAt(new Date())
+    if (!ready || !festival || greetedFestival === festival) return
+    const id = setTimeout(() => {
+      greetedFestival = festival
+      useGameStore.getState().toast(`${FESTIVAL_ICON[festival]} ${t.seasons.arrived(t.seasons.festival[festival])}`, 'success')
+    }, 2200)
     return () => clearTimeout(id)
   }, [ready])
 

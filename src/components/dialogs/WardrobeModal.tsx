@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useGameStore } from '../../stores/gameStore'
-import { itemsOf } from '../../features/catalog/items'
+import { isOnSale, itemsOf } from '../../features/catalog/items'
+import { SeasonBadge } from '../common/SeasonBadge'
 import { catFrame } from '../../game/art/catArt'
 import { svgDataUri } from '../../game/art/palette'
 import { Modal } from '../common/Modal'
@@ -47,7 +48,7 @@ function SlotRow({ slot }: { slot: keyof Outfit }) {
   const equip = useGameStore((s) => s.equip)
   const buy = useGameStore((s) => s.buy)
   const current = save.outfit[slot]
-  const items = itemsOf(slot)
+  const items = itemsOf(slot).filter((i) => save.owned.includes(i.id) || isOnSale(i))
 
   const tile = (active: boolean) =>
     `relative flex w-full cursor-pointer flex-col items-center rounded-3xl bg-white p-2 text-center shadow-cozy transition hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-lavender-deep ${
@@ -80,6 +81,7 @@ function SlotRow({ slot }: { slot: keyof Outfit }) {
                   if (owned || buy(item.id)) equip(slot, item.id)
                 }}
               >
+                <SeasonBadge item={item} />
                 <ItemThumb id={item.id} className={`size-14 ${owned ? '' : 'grayscale-[40%]'}`} />
                 <span className="text-xs font-extrabold leading-tight">{item.name}</span>
                 {!owned && <span className="mt-0.5 rounded-full bg-butter px-2 text-[11px] font-extrabold">🌼 {item.price}</span>}

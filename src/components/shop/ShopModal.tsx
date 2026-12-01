@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useGameStore } from '../../stores/gameStore'
-import { getItem, itemsOf, sellPrice, type Category, type ItemDef } from '../../features/catalog/items'
+import { getItem, isOnSale, itemsOf, sellPrice, type Category, type ItemDef } from '../../features/catalog/items'
+import { SeasonBadge } from '../common/SeasonBadge'
 import { Modal } from '../common/Modal'
 import { Tabs } from '../common/Tabs'
 import { Coins, ItemThumb } from '../common/ItemThumb'
@@ -25,6 +26,7 @@ export function ShopModal() {
   const closePanel = useGameStore((s) => s.closePanel)
   const initialTab = useGameStore((s) => s.shopTab)
   const coins = useGameStore((s) => s.save?.coins ?? 0)
+  const owned = useGameStore((s) => s.save?.owned)
   const [tab, setTab] = useState<ShopTab>(isShopTab(initialTab) ? initialTab : 'seed')
 
   return (
@@ -34,7 +36,11 @@ export function ShopModal() {
         <SellList />
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          {TAB_CATEGORIES[tab].flatMap(itemsOf).filter((i) => i.price > 0 || isOwnedDefault(i)).map((item) => (
+          {TAB_CATEGORIES[tab]
+            .flatMap(itemsOf)
+            // Đồ theo mùa chỉ bày khi đang đúng mùa lễ, trừ khi đã mua.
+            .filter((i) => isOnSale(i) || isOwnedDefault(i) || !!owned?.includes(i.id))
+            .map((item) => (
             <ShopCard key={item.id} item={item} />
           ))}
         </ul>
@@ -72,7 +78,8 @@ function ShopCard({ item }: { item: ItemDef }) {
   }
 
   return (
-    <li className="flex flex-col items-center rounded-3xl bg-white p-3 text-center shadow-cozy ring-2 ring-beige">
+    <li className="relative flex flex-col items-center rounded-3xl bg-white p-3 text-center shadow-cozy ring-2 ring-beige">
+      <SeasonBadge item={item} />
       <div className="grid h-20 w-full place-items-center">
         <ItemThumb id={item.id} className="max-h-20 max-w-full" />
       </div>

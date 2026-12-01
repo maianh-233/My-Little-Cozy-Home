@@ -51,10 +51,13 @@ export function pick<T>(list: readonly T[], rand = Math.random): T {
   return list[Math.floor(rand() * list.length) % list.length]
 }
 
-export function talkLine(need: CatNeed, bondLevel: number, rand = Math.random): string {
+/** `extra`: câu theo mùa lễ / thời điểm trong ngày, chỉ nói khi mèo đang vui vẻ. */
+export function talkLine(need: CatNeed, bondLevel: number, rand = Math.random, extra: readonly string[] = []): string {
   const pool = [...BY_NEED[need]]
   if (need === 'content') {
     for (const group of BY_BOND) if (bondLevel >= group.minLevel) pool.push(...group.lines)
+    // Câu theo mùa được nhân đôi để dễ nghe thấy hơn.
+    pool.push(...extra, ...extra)
   }
   return pick(pool, rand)
 }

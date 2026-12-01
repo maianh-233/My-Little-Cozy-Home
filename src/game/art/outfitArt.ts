@@ -70,6 +70,41 @@ export function hatArt(id: string, cx: number, cy: number, r: number): string {
         flower(cx + r * 0.45, y - r * 0.12, r * 0.15, C.pink)
       )
     }
+    case 'hat_santa': {
+      // Mũ Noel nghiêng sang phải, chóp rủ xuống có quả bông.
+      const y = cy - r * 0.72
+      return (
+        `<path d="M${cx - r * 0.78} ${y} Q${cx - r * 0.5} ${cy - r * 1.55} ${cx + r * 0.35} ${cy - r * 1.45} Q${cx + r * 0.95} ${cy - r * 1.35} ${cx + r * 1.05} ${cy - r * 0.95} Q${cx + r * 0.7} ${cy - r * 1.05} ${cx + r * 0.72} ${y} Z" fill="#e8475f" ${o()}/>` +
+        `<path d="M${cx - r * 0.86} ${y + r * 0.02} Q${cx} ${y - r * 0.26} ${cx + r * 0.82} ${y + r * 0.02}" fill="none" stroke="${C.outline}" stroke-width="${r * 0.36 + 3}" stroke-linecap="round"/>` +
+        `<path d="M${cx - r * 0.86} ${y + r * 0.02} Q${cx} ${y - r * 0.26} ${cx + r * 0.82} ${y + r * 0.02}" fill="none" stroke="#ffffff" stroke-width="${r * 0.36}" stroke-linecap="round"/>` +
+        `<circle cx="${cx + r * 1.05}" cy="${cy - r * 0.9}" r="${r * 0.2}" fill="#ffffff" ${o()}/>`
+      )
+    }
+    case 'hat_mai': {
+      // Vòng hoa mai vàng ngày Tết.
+      const pts = [-155, -125, -95, -65, -35].map((deg) => {
+        const a = (deg * Math.PI) / 180
+        return [cx + Math.cos(a) * r * 0.98, cy + Math.sin(a) * r * 0.88]
+      })
+      return (
+        `<path d="M${pts[0]} Q${cx} ${cy - r * 1.25} ${pts[4]}" fill="none" stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"/>` +
+        pts.map(([x, y], i) => flower(x, y, r * (i % 2 ? 0.2 : 0.25), '#ffd84d')).join('')
+      )
+    }
+    case 'hat_bunny': {
+      // Tai thỏ ngọc Trung thu, hơi nghiêng ra hai bên.
+      const ear = (x: number, rot: number) =>
+        `<g transform="rotate(${rot} ${x} ${cy - r * 0.8})">` +
+        `<ellipse cx="${x}" cy="${cy - r * 1.18}" rx="${r * 0.2}" ry="${r * 0.42}" fill="#ffffff" ${o()}/>` +
+        `<ellipse cx="${x}" cy="${cy - r * 1.14}" rx="${r * 0.09}" ry="${r * 0.28}" fill="${C.pink}"/>` +
+        `</g>`
+      return (
+        ear(cx - r * 0.22, -14) +
+        ear(cx + r * 0.22, 14) +
+        `<path d="M${cx - r * 0.72} ${cy - r * 0.7} Q${cx} ${cy - r * 1.02} ${cx + r * 0.72} ${cy - r * 0.7}" fill="none" stroke="${C.outline}" stroke-width="${r * 0.14 + 3}" stroke-linecap="round"/>` +
+        `<path d="M${cx - r * 0.72} ${cy - r * 0.7} Q${cx} ${cy - r * 1.02} ${cx + r * 0.72} ${cy - r * 0.7}" fill="none" stroke="${C.lavender}" stroke-width="${r * 0.14}" stroke-linecap="round"/>`
+      )
+    }
     default:
       return ''
   }

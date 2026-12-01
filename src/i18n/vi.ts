@@ -139,6 +139,7 @@ export const vi = {
 
   weather: {
     sunny: 'Nắng đẹp',
+    clearNight: 'Trời quang',
     breeze: 'Gió hoa',
     cloudy: 'Nhiều mây',
     rain: 'Mưa nhẹ',
@@ -259,6 +260,13 @@ export const vi = {
     label: 'Màu lông',
     pick: 'Chọn màu lông',
     names: { ginger: 'Mèo cam', cream: 'Kem sữa', tabby: 'Mướp xám', choco: 'Sô-cô-la', smoky: 'Xám khói' },
+  },
+
+  seasons: {
+    badge: 'Mùa lễ',
+    festival: { christmas: 'Giáng sinh', tet: 'Tết Nguyên Đán', midautumn: 'Tết Trung thu' },
+    arrived: (name: string) => `Mùa ${name} đến rồi! Cửa hàng có đồ mới nè ✨`,
+    phase: { dawn: 'Bình minh', day: 'Ban ngày', dusk: 'Hoàng hôn', night: 'Ban đêm' },
   },
 
   places: {
