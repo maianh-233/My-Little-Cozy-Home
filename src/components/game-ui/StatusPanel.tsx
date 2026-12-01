@@ -1,0 +1,65 @@
+import { useGameStore } from '../../stores/gameStore'
+import { bondLevel } from '../../features/cat/catLogic'
+import { t } from '../../i18n'
+
+const BARS = [
+  { key: 'fullness', icon: '🍙', color: 'bg-butter' },
+  { key: 'mood', icon: '🌸', color: 'bg-pink' },
+  { key: 'energy', icon: '⚡', color: 'bg-mint-deep' },
+] as const
+
+/** Bảng thông tin mèo: tên, mức thân thiết và 3 chỉ số. */
+export function StatusPanel() {
+  const cat = useGameStore((s) => s.save?.cat)
+  if (!cat) return null
+  const bond = bondLevel(cat.bondPoints)
+
+  return (
+    <section className="pointer-events-auto w-56 origin-top-left short:scale-75 rounded-3xl bg-cream/90 p-3.5 shadow-cozy ring-2 ring-white backdrop-blur sm:w-64">
+      <header className="flex items-baseline justify-between gap-2">
+        <h2 className="truncate text-xl font-extrabold text-pink-deep">🐱 {cat.name}</h2>
+        <span className="shrink-0 rounded-full bg-lavender px-2.5 py-0.5 text-xs font-extrabold">
+          {t.stats.level(bond.level)}
+        </span>
+      </header>
+
+      <div className="mt-2" title={`${t.stats.bond}: ${cat.bondPoints}`}>
+        <div className="mb-1 flex items-center justify-between text-xs font-bold">
+          <span>💗 {t.stats.bond}</span>
+          <span className="text-cocoa-soft">
+            {bond.next === null ? '♡ MAX' : `${cat.bondPoints - bond.current}/${bond.next - bond.current}`}
+          </span>
+        </div>
+        <Bar value={bond.progress * 100} color="bg-pink-deep" label={t.stats.bond} />
+      </div>
+
+      <ul className="mt-2.5 space-y-1.5">
+        {BARS.map((b) => (
+          <li key={b.key} className="flex items-center gap-2 text-xs font-bold">
+            <span className="w-5 text-center text-base" aria-hidden>
+              {b.icon}
+            </span>
+            <span className="w-[4.5rem] shrink-0">{t.stats[b.key]}</span>
+            <Bar value={cat.stats[b.key]} color={b.color} label={t.stats[b.key]} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function Bar({ value, color, label }: { value: number; color: string; label: string }) {
+  const v = Math.round(Math.max(0, Math.min(100, value)))
+  return (
+    <div
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={v}
+      className="h-3 w-full overflow-hidden rounded-full bg-beige ring-1 ring-cocoa/10"
+    >
+      <div className={`h-full rounded-full ${color} transition-[width] duration-700 ease-out`} style={{ width: `${v}%` }} />
+    </div>
+  )
+}
