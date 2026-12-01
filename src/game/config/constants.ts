@@ -7,8 +7,19 @@ export const WORLD_H = 720
 /**
  * Hệ số phân giải: canvas thật lớn gấp RES lần và camera phóng to RES lần,
  * texture cũng được vẽ ở RES lần. Nhờ vậy hình vẽ luôn sắc nét khi co giãn.
+ *
+ * Màn hình thường (khoảng 1280–1440px, mật độ điểm ảnh 1×) chỉ cần RES = 1: canvas nhỏ đi 4 lần
+ * nên máy yếu chạy mượt hơn mà vẫn sắc nét. Tính theo cả màn hình (không theo cửa sổ)
+ * để phóng to cửa sổ sau đó vẫn không bị mờ.
  */
-export const RES = 2
+export const RES = pickRes()
+
+function pickRes(): 1 | 2 {
+  if (typeof window === 'undefined') return 2
+  const { width, height } = window.screen
+  const need = (window.devicePixelRatio || 1) * Math.max(width / 1280, height / 720)
+  return need <= 1.15 ? 1 : 2
+}
 
 export const FONT = '"Nunito", "Segoe UI", sans-serif'
 

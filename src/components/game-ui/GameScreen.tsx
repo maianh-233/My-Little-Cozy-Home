@@ -1,27 +1,29 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { PhaserGame } from './PhaserGame'
 import { StatusPanel } from './StatusPanel'
 import { ActionBar, ActivityPill } from './ActionBar'
 import { MenuBar } from './MenuBar'
 import { DecorPanel } from './DecorPanel'
 import { Toasts } from './Toasts'
-import { ShopModal } from '../shop/ShopModal'
-import { BagModal } from '../inventory/BagModal'
-import { SeedPicker } from '../inventory/SeedPicker'
-import { WardrobeModal } from '../dialogs/WardrobeModal'
-import { SettingsModal } from '../dialogs/SettingsModal'
-import { KitchenModal } from '../kitchen/KitchenModal'
-import { GamesModal } from '../games/GamesModal'
-import { FishingGame } from '../games/FishingGame'
-import { YarnGame } from '../games/YarnGame'
-import { FlowerGame } from '../games/FlowerGame'
-import { AlbumModal } from '../album/AlbumModal'
-import { PhotoMode } from '../photo/PhotoMode'
 import { useGameStore } from '../../stores/gameStore'
 import { saveNow } from '../../services/autosave'
 import { gameBus } from '../../utils/eventBus'
 import { PHONE_PORTRAIT, TOUCH, useMediaQuery } from '../../hooks/useMediaQuery'
 import { t } from '../../i18n'
+
+// Các hộp thoại chỉ được tải khi mở lần đầu, để vào game nhanh hơn.
+const ShopModal = lazy(() => import('../shop/ShopModal').then((m) => ({ default: m.ShopModal })))
+const BagModal = lazy(() => import('../inventory/BagModal').then((m) => ({ default: m.BagModal })))
+const SeedPicker = lazy(() => import('../inventory/SeedPicker').then((m) => ({ default: m.SeedPicker })))
+const WardrobeModal = lazy(() => import('../dialogs/WardrobeModal').then((m) => ({ default: m.WardrobeModal })))
+const SettingsModal = lazy(() => import('../dialogs/SettingsModal').then((m) => ({ default: m.SettingsModal })))
+const KitchenModal = lazy(() => import('../kitchen/KitchenModal').then((m) => ({ default: m.KitchenModal })))
+const GamesModal = lazy(() => import('../games/GamesModal').then((m) => ({ default: m.GamesModal })))
+const FishingGame = lazy(() => import('../games/FishingGame').then((m) => ({ default: m.FishingGame })))
+const YarnGame = lazy(() => import('../games/YarnGame').then((m) => ({ default: m.YarnGame })))
+const FlowerGame = lazy(() => import('../games/FlowerGame').then((m) => ({ default: m.FlowerGame })))
+const AlbumModal = lazy(() => import('../album/AlbumModal').then((m) => ({ default: m.AlbumModal })))
+const PhotoMode = lazy(() => import('../photo/PhotoMode').then((m) => ({ default: m.PhotoMode })))
 
 const HINT_MS = 9000
 
@@ -59,7 +61,11 @@ export function GameScreen() {
         </div>
       )}
 
-      {ready && photoMode && <PhotoMode />}
+      {ready && photoMode && (
+        <Suspense fallback={null}>
+          <PhotoMode />
+        </Suspense>
+      )}
 
       {ready && !photoMode && (
         <div className="safe-pad pointer-events-none absolute inset-0 flex flex-col justify-between">
@@ -112,17 +118,19 @@ export function GameScreen() {
         </div>
       )}
 
-      {panel === 'shop' && <ShopModal />}
-      {panel === 'bag' && <BagModal />}
-      {panel === 'wardrobe' && <WardrobeModal />}
-      {panel === 'seeds' && <SeedPicker />}
-      {panel === 'kitchen' && <KitchenModal />}
-      {panel === 'games' && <GamesModal />}
-      {panel === 'fishing' && <FishingGame />}
-      {panel === 'yarn' && <YarnGame />}
-      {panel === 'flowers' && <FlowerGame />}
-      {panel === 'album' && <AlbumModal />}
-      {panel === 'settings' && <SettingsModal onExit={exit} />}
+      <Suspense fallback={null}>
+        {panel === 'shop' && <ShopModal />}
+        {panel === 'bag' && <BagModal />}
+        {panel === 'wardrobe' && <WardrobeModal />}
+        {panel === 'seeds' && <SeedPicker />}
+        {panel === 'kitchen' && <KitchenModal />}
+        {panel === 'games' && <GamesModal />}
+        {panel === 'fishing' && <FishingGame />}
+        {panel === 'yarn' && <YarnGame />}
+        {panel === 'flowers' && <FlowerGame />}
+        {panel === 'album' && <AlbumModal />}
+        {panel === 'settings' && <SettingsModal onExit={exit} />}
+      </Suspense>
     </main>
   )
 }
