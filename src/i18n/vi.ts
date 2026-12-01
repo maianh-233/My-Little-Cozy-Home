@@ -26,6 +26,7 @@ export const vi = {
     play: 'Chơi len',
     pet: 'Vuốt ve',
     talk: 'Trò chuyện',
+    trick: 'Làm trò',
   },
 
   activity: {
@@ -35,6 +36,7 @@ export const vi = {
     sleeping: (n: string) => `${n} đang ngủ ngon 💤`,
     eating: (n: string) => `${n} đang ăn ngon lành`,
     playing: (n: string) => `${n} đang chơi cuộn len`,
+    trick: (n: string) => `${n} đang làm trò`,
     petted: (n: string) => `${n} thích được vuốt ve lắm`,
     talking: (n: string) => `${n} đang trò chuyện với bạn`,
   },
@@ -254,6 +256,37 @@ export const vi = {
       'all-crops': 'Đã trồng đủ mọi loại cây 🌻',
       bond: (lv: number) => `Thân thiết cấp ${lv} 💗`,
     },
+  },
+
+  bond: {
+    title: 'Tình thân',
+    open: 'Xem phần thưởng thân thiết',
+    level: (n: number) => `Cấp ${n}`,
+    current: 'Tiếp theo',
+    reached: 'Đã mở',
+    locked: (n: number) => `🔒 Cấp ${n}`,
+    lockedHint: (n: number) => `Thân thiết cấp ${n} để nhận`,
+    intro: (name: string) => `Chăm sóc, vuốt ve và trò chuyện với ${name} mỗi ngày để thân nhau hơn. Không có gì mất đi nếu bạn vắng mặt ♡`,
+    pointsToNext: (n: number) => `Còn ${n} điểm nữa lên cấp`,
+    maxed: 'Hai bạn là bạn thân nhất rồi ♡',
+    coins: (n: number) => `+${n} xu hoa`,
+    reward: {
+      trick: (name: string) => `Trò mới: ${name}`,
+      item: (name: string) => `Đồ độc quyền: ${name}`,
+      recipe: (name: string) => `Công thức mới: ${name}`,
+      lines: 'Những câu chuyện mới',
+      gift: 'Mỗi ngày mèo tha về một món quà',
+    },
+    tricks: { hop: 'Nhảy cẫng', spin: 'Đuổi đuôi', roll: 'Lộn vòng', bow: 'Cúi chào' },
+    unlocked: (what: string) => `🎁 Mở khóa: ${what}`,
+    gift: (cat: string, item: string) => `🎁 ${cat} tha về tặng bạn: ${item}`,
+    trickLines: {
+      hop: ['Xem mình nhảy nè!', 'Hop hop~'],
+      spin: ['Cái đuôi chạy đâu rồi?!', 'Chóng mặt quá à~ 🌀'],
+      roll: ['Ta-da! ✨', 'Mình lộn được một vòng luôn!'],
+      bow: ['Cảm ơn bạn đã luôn ở bên mình ♡', 'Kính chào bạn thân nhất~ 👑'],
+    },
+    noTrick: 'Thân hơn chút nữa mình sẽ biết làm trò nha~',
   },
 
   coat: {

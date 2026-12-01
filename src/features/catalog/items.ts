@@ -213,6 +213,10 @@ const LIST: ItemDef[] = [
   unique('neck_bowtie', 'Nơ cổ', 'neck', 70),
   unique('neck_scarf', 'Khăn quàng', 'neck', 110),
   unique('neck_bell', 'Vòng chuông', 'neck', 90),
+  // Đồ độc quyền: không bán, nhận được khi thân thiết với mèo (xem features/cat/bondRewards.ts).
+  unique('neck_heart', 'Vòng tim', 'neck', 0),
+  unique('hat_star', 'Kẹp sao', 'hat', 0),
+  unique('hat_crown', 'Vương miện', 'hat', 0),
 ]
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(LIST.map((i) => [i.id, i]))

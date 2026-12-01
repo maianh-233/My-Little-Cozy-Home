@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useGameStore } from '../../stores/gameStore'
 import { isOnSale, itemsOf } from '../../features/catalog/items'
 import { SeasonBadge } from '../common/SeasonBadge'
+import { bondItemLevel } from '../../features/cat/bondRewards'
 import { catFrame } from '../../game/art/catArt'
 import { svgDataUri } from '../../game/art/palette'
 import { Modal } from '../common/Modal'
@@ -48,7 +49,8 @@ function SlotRow({ slot }: { slot: keyof Outfit }) {
   const equip = useGameStore((s) => s.equip)
   const buy = useGameStore((s) => s.buy)
   const current = save.outfit[slot]
-  const items = itemsOf(slot).filter((i) => save.owned.includes(i.id) || isOnSale(i))
+  // Đồ thân thiết chưa nhận vẫn hiện (có khóa) để người chơi biết mà mong chờ.
+  const items = itemsOf(slot).filter((i) => save.owned.includes(i.id) || isOnSale(i) || bondItemLevel(i.id) !== null)
 
   const tile = (active: boolean) =>
     `relative flex w-full cursor-pointer flex-col items-center rounded-3xl bg-white p-2 text-center shadow-cozy transition hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-lavender-deep ${
@@ -70,13 +72,15 @@ function SlotRow({ slot }: { slot: keyof Outfit }) {
         {items.map((item) => {
           const owned = save.owned.includes(item.id)
           const active = current === item.id
+          const bondLock = owned ? null : bondItemLevel(item.id)
           return (
             <li key={item.id}>
               <button
                 type="button"
                 className={`${tile(active)} ${owned ? '' : 'opacity-90'}`}
                 aria-pressed={active}
-                disabled={!owned && save.coins < item.price}
+                disabled={bondLock !== null || (!owned && save.coins < item.price)}
+                title={bondLock !== null ? t.bond.lockedHint(bondLock) : undefined}
                 onClick={() => {
                   if (owned || buy(item.id)) equip(slot, item.id)
                 }}
@@ -84,7 +88,11 @@ function SlotRow({ slot }: { slot: keyof Outfit }) {
                 <SeasonBadge item={item} />
                 <ItemThumb id={item.id} className={`size-14 ${owned ? '' : 'grayscale-[40%]'}`} />
                 <span className="text-xs font-extrabold leading-tight">{item.name}</span>
-                {!owned && <span className="mt-0.5 rounded-full bg-butter px-2 text-[11px] font-extrabold">🌼 {item.price}</span>}
+                {bondLock !== null ? (
+                  <span className="mt-0.5 rounded-full bg-lavender px-2 text-[11px] font-extrabold">{t.bond.locked(bondLock)}</span>
+                ) : (
+                  !owned && <span className="mt-0.5 rounded-full bg-butter px-2 text-[11px] font-extrabold">🌼 {item.price}</span>
+                )}
               </button>
             </li>
           )

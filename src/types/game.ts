@@ -17,6 +17,8 @@ export interface CatProfile {
   stats: CatStats
   /** Điểm thân thiết tích lũy, không bao giờ giảm. */
   bondPoints: number
+  /** Ngày (YYYY-MM-DD) mèo đã tặng quà mỗi ngày gần nhất. */
+  giftDay?: string
 }
 
 export interface PlayerStats {
@@ -125,6 +127,7 @@ export interface SaveData {
 /** Hoạt động hiện tại của mèo, do Phaser cập nhật để React hiển thị. */
 export type CatActivity =
   | 'idle'
+  | 'trick'
   | 'walking'
   | 'sitting'
   | 'sleeping'
@@ -134,4 +137,4 @@ export type CatActivity =
   | 'talking'
 
 /** Lệnh từ giao diện React gửi vào thế giới game. */
-export type CatCommand = 'feed' | 'play' | 'pet' | 'talk' | 'treat'
+export type CatCommand = 'feed' | 'play' | 'pet' | 'talk' | 'treat' | 'trick'

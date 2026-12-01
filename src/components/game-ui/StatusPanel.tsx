@@ -15,6 +15,7 @@ const BARS = [
 export function StatusPanel() {
   const cat = useGameStore((s) => s.save?.cat)
   const coins = useGameStore((s) => s.save?.coins ?? 0)
+  const openPanel = useGameStore((s) => s.openPanel)
   if (!cat) return null
   const bond = bondLevel(cat.bondPoints)
 
@@ -27,15 +28,22 @@ export function StatusPanel() {
         </span>
       </header>
 
-      <div className="mt-2" title={`${t.stats.bond}: ${cat.bondPoints}`}>
+      {/* Bấm vào thanh thân thiết để xem phần thưởng từng cấp. */}
+      <button
+        type="button"
+        onClick={() => openPanel('bond')}
+        aria-label={t.bond.open}
+        className="mt-2 block w-full cursor-pointer rounded-xl text-left transition hover:bg-white/60 focus-visible:outline-3 focus-visible:outline-lavender-deep"
+        title={`${t.stats.bond}: ${cat.bondPoints} · ${t.bond.open}`}
+      >
         <div className="mb-1 flex items-center justify-between text-xs font-bold">
-          <span>💗 {t.stats.bond}</span>
+          <span>💗 {t.stats.bond} <span aria-hidden>›</span></span>
           <span className="text-cocoa-soft">
             {bond.next === null ? '♡ MAX' : `${cat.bondPoints - bond.current}/${bond.next - bond.current}`}
           </span>
         </div>
         <Bar value={bond.progress * 100} color="bg-pink-deep" label={t.stats.bond} />
-      </div>
+      </button>
 
       <ul className="mt-2.5 space-y-1.5">
         {BARS.map((b) => (

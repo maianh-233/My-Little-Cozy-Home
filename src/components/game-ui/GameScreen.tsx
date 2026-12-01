@@ -26,6 +26,7 @@ const FishingGame = lazy(() => import('../games/FishingGame').then((m) => ({ def
 const YarnGame = lazy(() => import('../games/YarnGame').then((m) => ({ default: m.YarnGame })))
 const FlowerGame = lazy(() => import('../games/FlowerGame').then((m) => ({ default: m.FlowerGame })))
 const AlbumModal = lazy(() => import('../album/AlbumModal').then((m) => ({ default: m.AlbumModal })))
+const BondModal = lazy(() => import('../dialogs/BondModal').then((m) => ({ default: m.BondModal })))
 const PhotoMode = lazy(() => import('../photo/PhotoMode').then((m) => ({ default: m.PhotoMode })))
 
 const HINT_MS = 9000
@@ -50,6 +51,13 @@ export function GameScreen() {
   useEffect(() => {
     if (!ready) return
     const id = setTimeout(() => setShowHints(false), HINT_MS)
+    return () => clearTimeout(id)
+  }, [ready])
+
+  // Quà mèo tha về mỗi ngày (thân thiết cấp 8).
+  useEffect(() => {
+    if (!ready) return
+    const id = setTimeout(() => useGameStore.getState().claimDailyGift(), 3200)
     return () => clearTimeout(id)
   }, [ready])
 
@@ -151,6 +159,7 @@ export function GameScreen() {
         {panel === 'flowers' && <FlowerGame />}
         {panel === 'album' && <AlbumModal />}
         {panel === 'settings' && <SettingsModal onExit={exit} />}
+        {panel === 'bond' && <BondModal />}
       </Suspense>
     </main>
   )

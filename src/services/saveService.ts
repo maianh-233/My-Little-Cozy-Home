@@ -209,6 +209,7 @@ export function normalizeSave(raw: unknown): SaveData | null {
         energy: clamp(num(stats.energy, base.cat.stats.energy)),
       },
       bondPoints: Math.max(0, num(cat.bondPoints, 0)),
+      ...(typeof cat.giftDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cat.giftDay) ? { giftDay: cat.giftDay } : {}),
     },
     stats: {
       pets: Math.max(0, num(player.pets, 0)),

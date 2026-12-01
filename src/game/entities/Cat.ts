@@ -2,6 +2,12 @@ import Phaser from 'phaser'
 import { CAT_FEET_Y, CAT_H, CAT_W, type CatAnim } from '../art/catArt'
 import { RES } from '../config/constants'
 import { currentCatTexture } from '../systems/catTextures'
+import type { TrickId } from '../../features/cat/bondRewards'
+
+/** Thời lượng mỗi trò (giây), để bộ não biết khi nào xong. */
+export const TRICK_SECONDS: Record<TrickId, number> = { hop: 1.2, spin: 1.5, roll: 1.1, bow: 1.8 }
+/** Tâm xoay ở giữa thân mèo (thay vì ở chân) khi lộn vòng. */
+const BODY_ORIGIN_Y = 0.55
 
 /**
  * Chú mèo: một Container gồm bóng đổ và sprite.
@@ -71,6 +77,40 @@ export class Cat extends Phaser.GameObjects.Container {
   headPoint(): { x: number; y: number } {
     const sleeping = this.currentAnim === 'sleep'
     return { x: this.x + this.facing * (sleeping ? 40 : 30), y: this.y - (sleeping ? 70 : 118) }
+  }
+
+  /** Làm trò: chỉ là chuyển động của sprite, nên dùng được với mọi màu lông và trang phục. */
+  trick(id: TrickId): void {
+    const s = this.sprite
+    const tweens = this.scene.tweens
+    tweens.killTweensOf(s)
+    s.setAngle(0).setY(0).setScale(1 / RES).setOrigin(0.5, CAT_FEET_Y / CAT_H)
+    switch (id) {
+      case 'hop':
+        tweens.add({ targets: s, y: -34, duration: 190, yoyo: true, repeat: 2, ease: 'Sine.easeOut' })
+        break
+      case 'spin':
+        // Đuổi theo cái đuôi: quay qua quay lại thật nhanh.
+        this.scene.time.addEvent({ delay: 120, repeat: 10, callback: () => this.face(this.facing === 1 ? -1 : 1) })
+        tweens.add({ targets: s, y: -6, duration: 120, yoyo: true, repeat: 5 })
+        break
+      case 'roll': {
+        const shift = (CAT_FEET_Y / CAT_H - BODY_ORIGIN_Y) * CAT_H
+        s.setOrigin(0.5, BODY_ORIGIN_Y).setY(-shift)
+        tweens.add({ targets: s, y: -shift - 46, duration: 420, yoyo: true, ease: 'Sine.easeOut' })
+        tweens.add({
+          targets: s,
+          angle: 360 * this.facing,
+          duration: 840,
+          ease: 'Cubic.easeInOut',
+          onComplete: () => s.setAngle(0).setOrigin(0.5, CAT_FEET_Y / CAT_H).setY(0),
+        })
+        break
+      }
+      case 'bow':
+        tweens.add({ targets: s, angle: 12 * this.facing, scaleY: 0.9 / RES, duration: 320, yoyo: true, hold: 420, repeat: 1, ease: 'Sine.easeInOut' })
+        break
+    }
   }
 
   /** Nhảy nhẹ một cái (khi vui). */

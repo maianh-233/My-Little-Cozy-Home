@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import type { CatAnim } from '../art/catArt'
-import type { Cat } from '../entities/Cat'
+import { TRICK_SECONDS, type Cat } from '../entities/Cat'
 import type { Yarn } from '../entities/Yarn'
 import type { Point, SceneLayout } from '../config/constants'
 import type { CatActivity, CatCommand } from '../../types/game'
@@ -10,6 +10,8 @@ import { FEED_LINES, PET_LINES, PLAY_LINES, SLEEP_PET_LINES, TREAT_LINES, WATCH_
 import { saveSoon } from '../../services/autosave'
 import { sfx } from '../../services/audio'
 import { dayPhaseAt, seasonalLines } from '../../features/seasons/seasons'
+import { unlockedTricks, type TrickId } from '../../features/cat/bondRewards'
+import { t } from '../../i18n'
 
 /** Những gì bộ não cần từ cảnh game. */
 export interface CatWorld {
@@ -83,7 +85,38 @@ export class CatBrain {
         return this.play(false)
       case 'treat':
         return this.treat()
+      case 'trick':
+        return this.trick()
     }
+  }
+
+  /** Người chơi bấm "Làm trò": mèo làm một trò đã học (theo cấp thân thiết). */
+  trick(): void {
+    if (this.busy || this.sleeping) return
+    const tricks = this.knownTricks()
+    if (!tricks.length) return this.w.say(t.bond.noTrick, 2200)
+    this.interrupt(this.trickSteps(pick(tricks), true))
+  }
+
+  private knownTricks(): TrickId[] {
+    return unlockedTricks(bondLevel(store().save?.cat.bondPoints ?? 0).level)
+  }
+
+  private trickSteps(id: TrickId, withSound: boolean): Step[] {
+    const { cat } = this.w
+    return [
+      {
+        kind: 'call',
+        fn: () => {
+          if (withSound) sfx('meow')
+          if (Math.random() < 0.7) this.w.say(pick(t.bond.trickLines[id]), 2000)
+          cat.trick(id)
+        },
+      },
+      { kind: 'pose', anim: id === 'spin' ? 'walk' : id === 'bow' ? 'sit' : 'happy', seconds: TRICK_SECONDS[id], activity: 'trick' },
+      { kind: 'call', fn: () => this.w.hearts(id === 'bow' ? 4 : 2) },
+      { kind: 'pose', anim: 'happy', seconds: 0.8, activity: 'idle' },
+    ]
   }
 
   pet(): void {
@@ -313,6 +346,13 @@ export class CatBrain {
     const need = dominantNeed(stats)
 
     if (need === 'sleepy') return this.queueNap()
+
+    // Đang vui thì thỉnh thoảng tự làm trò đã học.
+    const tricks = this.knownTricks()
+    if (tricks.length && stats.mood > 70 && Math.random() < 0.05) {
+      this.steps.push(...this.trickSteps(pick(tricks), false))
+      return
+    }
 
     if (need === 'hungry' && this.clock - this.lastHungryHint > 30) {
       this.lastHungryHint = this.clock
